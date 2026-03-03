@@ -1,0 +1,849 @@
+================================================================================
+  AWS DEPLOYMENT GUIDE — AI Resource Allocation Optimizer (CSAO Project)
+  Step-by-Step Instructions for Every Component + Cost Estimate
+================================================================================
+
+TABLE OF CONTENTS
+  1. Architecture Overview
+  2. Prerequisites
+  3. Component-by-Component Deployment
+     3.1  Amazon RDS (PostgreSQL)         — Database
+     3.2  AWS Lambda — API Server          — FastAPI via Mangum
+     3.3  AWS Lambda — Agent Functions     — 5 Negotiation Agents
+     3.4  AWS Lambda — Optimization Engine — PuLP Solver
+     3.5  AWS Lambda — Bias Detector       — Fairness Checks
+     3.6  AWS Lambda — Explainability      — Plain-Language Explanations
+     3.7  Amazon API Gateway               — REST API Front Door
+     3.8  AWS Step Functions               — Orchestration Workflow
+     3.9  Amazon S3                        — Static Assets & Artifacts
+     3.10 Amazon SageMaker (Production)    — ML Impact Predictor
+     3.11 Amazon Bedrock (Production)      — NLP Explanations
+     3.12 Amazon CloudWatch                — Monitoring & Alerts
+     3.13 Amazon SNS                       — Bias Alert Notifications
+     3.14 Amazon DynamoDB (Optional)       — Community Feedback Store
+  4. Complete AWS Credit Cost Estimate
+
+================================================================================
+  1. ARCHITECTURE OVERVIEW
+================================================================================
+
+  Client (Browser/App)
+       |
+       v
+  API Gateway (REST, HTTPS)
+       |
+       v
+  AWS Lambda (FastAPI + Mangum adapter)
+       |
+       ├──> Step Functions (Orchestration)
+       |       ├──> Lambda: EquityAgent
+       |       ├──> Lambda: BudgetAgent
+       |       ├──> Lambda: ImpactAgent
+       |       ├──> Lambda: UrgencyAgent
+       |       ├──> Lambda: CommunityAgent
+       |       ├──> Lambda: NegotiationCoordinator
+       |       ├──> Lambda: OptimizationEngine (PuLP)
+       |       ├──> Lambda: BiasDetector
+       |       └──> Lambda: ExplainabilityEngine
+       |
+       ├──> Amazon RDS PostgreSQL (persistent data)
+       ├──> Amazon S3 (explanations, audio, artifacts)
+       ├──> CloudWatch (metrics, logs, alarms)
+       └──> SNS (bias alert emails)
+
+  Production Add-Ons:
+       ├──> Amazon SageMaker (XGBoost impact predictor)
+       ├──> Amazon Bedrock (Claude 3 Haiku for NLP explanations)
+       ├──> Amazon Translate / Polly (Hindi translation + audio)
+       └──> DynamoDB (community feedback storage)
+
+
+================================================================================
+  2. PREREQUISITES
+================================================================================
+
+  • AWS Account with IAM admin access
+  • AWS CLI v2 installed and configured:
+        aws configure
+  • Python 3.11 installed locally
+  • Terraform v1.5+ (recommended for IaC) OR AWS SAM CLI
+  • Docker (for building Lambda layers)
+  • Git (to clone the repo)
+
+
+================================================================================
+  3. COMPONENT-BY-COMPONENT DEPLOYMENT
+================================================================================
+
+────────────────────────────────────────
+  3.1  AMAZON RDS — PostgreSQL Database
+────────────────────────────────────────
+
+  FILE: backend/db/schema.sql
+
+  WHAT IT DOES:
+  Stores all persistent data — panchayat profiles, allocation requests,
+  approved allocations, outcomes, bias audit logs, and appeals.
+
+  DEPLOYMENT STEPS:
+
+  Step 1: Create the RDS instance
+    aws rds create-db-instance \
+      --db-instance-identifier csao-database \
+      --db-instance-class db.t3.medium \
+      --engine postgres \
+      --engine-version 15.4 \
+      --master-username admin \
+      --master-user-password <YOUR_SECURE_PASSWORD> \
+      --allocated-storage 100 \
+      --storage-type gp3 \
+      --multi-az \
+      --publicly-accessible false \
+      --vpc-security-group-ids <YOUR_SG_ID> \
+      --db-subnet-group <YOUR_SUBNET_GROUP> \
+      --backup-retention-period 30 \
+      --storage-encrypted \
+      --kms-key-id <YOUR_KMS_KEY_ID>
+
+  Step 2: Wait for instance to become available (~10 minutes)
+    aws rds wait db-instance-available \
+      --db-instance-identifier csao-database
+
+  Step 3: Get the endpoint
+    aws rds describe-db-instances \
+      --db-instance-identifier csao-database \
+      --query 'DBInstances[0].Endpoint.Address' \
+      --output text
+
+  Step 4: Create the database
+    psql -h <RDS_ENDPOINT> -U admin -c "CREATE DATABASE resource_allocation;"
+
+  Step 5: Run the schema file
+    psql -h <RDS_ENDPOINT> -U admin -d resource_allocation -f backend/db/schema.sql
+
+  Step 6: Verify tables were created
+    psql -h <RDS_ENDPOINT> -U admin -d resource_allocation -c "\dt"
+
+  Expected output: 6 tables (panchayats, allocation_requests, allocations,
+  outcomes, bias_audit_logs, appeals) plus 8 indexes.
+
+
+────────────────────────────────────────
+  3.2  AWS LAMBDA — API Server (FastAPI)
+────────────────────────────────────────
+
+  FILES: backend/api/server.py, requirements.txt
+
+  WHAT IT DOES:
+  Hosts the FastAPI REST API. Receives allocation requests, runs the
+  full pipeline (agents → negotiate → optimize → explain → bias check),
+  and returns results.
+
+  DEPLOYMENT STEPS:
+
+  Step 1: Create the Lambda Layer for dependencies
+    mkdir -p lambda-layer/python
+    pip install -r requirements.txt -t lambda-layer/python/ \
+      --platform manylinux2014_x86_64 --only-binary=:all:
+    pip install mangum -t lambda-layer/python/
+    cd lambda-layer
+    zip -r ../lambda-layer.zip python/
+    cd ..
+
+    aws lambda publish-layer-version \
+      --layer-name csao-dependencies \
+      --zip-file fileb://lambda-layer.zip \
+      --compatible-runtimes python3.11
+
+  Step 2: Create the Lambda handler file (lambda_handler.py)
+    Create a file called lambda_handler.py at the repo root:
+    ─────────────────────────────────────
+    from mangum import Mangum
+    from backend.api.server import app
+
+    handler = Mangum(app)
+    ─────────────────────────────────────
+
+  Step 3: Package the application code
+    zip -r function.zip backend/ lambda_handler.py
+
+  Step 4: Create the Lambda function
+    aws lambda create-function \
+      --function-name csao-api-server \
+      --runtime python3.11 \
+      --handler lambda_handler.handler \
+      --role arn:aws:iam::<ACCOUNT_ID>:role/csao-lambda-execution-role \
+      --zip-file fileb://function.zip \
+      --layers <LAYER_ARN_FROM_STEP_1> \
+      --memory-size 3072 \
+      --timeout 900 \
+      --environment "Variables={DATABASE_URL=postgresql://admin:<PASSWORD>@<RDS_ENDPOINT>/resource_allocation}"
+
+  Step 5: Test the Lambda
+    aws lambda invoke \
+      --function-name csao-api-server \
+      --payload '{"httpMethod":"GET","path":"/health","headers":{},"queryStringParameters":null,"body":null}' \
+      response.json
+    cat response.json
+
+  IAM Role Needed (csao-lambda-execution-role):
+    • AWSLambdaBasicExecutionRole (CloudWatch Logs)
+    • AWSLambdaVPCAccessExecutionRole (if RDS is in a VPC)
+    • Custom policy for RDS access
+
+
+────────────────────────────────────────
+  3.3  AWS LAMBDA — 5 Negotiation Agents
+────────────────────────────────────────
+
+  FILES:
+    backend/agents/base_agent.py
+    backend/agents/equity_agent.py
+    backend/agents/budget_agent.py
+    backend/agents/impact_agent.py
+    backend/agents/urgency_agent.py
+    backend/agents/community_agent.py
+
+  WHAT THEY DO:
+  Each agent proposes, evaluates, and counter-proposes allocations from
+  a different perspective (equity, budget, impact, urgency, community).
+
+  DEPLOYMENT OPTIONS:
+
+  Option A — MONOLITHIC (Recommended for Prototype):
+    Deploy all agents as part of the API Lambda (Section 3.2).
+    They are already imported by server.py — no separate deployment needed.
+
+  Option B — MICROSERVICES (Production):
+    Deploy each agent as a separate Lambda for parallel execution via
+    Step Functions.
+
+    For each agent (example: EquityAgent):
+      1. Create agent_handler.py:
+         ─────────────────────────────────────
+         import json
+         from backend.agents.equity_agent import EquityAgent
+         from backend.models.schemas import AllocationContext
+
+         def handler(event, context):
+             agent = EquityAgent()
+             ctx = AllocationContext(**event['context'])
+             proposal = agent.propose(ctx)
+             return proposal.model_dump()
+         ─────────────────────────────────────
+
+      2. Package and deploy:
+         zip -r equity-agent.zip backend/ agent_handler.py
+         aws lambda create-function \
+           --function-name csao-equity-agent \
+           --runtime python3.11 \
+           --handler agent_handler.handler \
+           --role arn:aws:iam::<ACCOUNT_ID>:role/csao-lambda-execution-role \
+           --zip-file fileb://equity-agent.zip \
+           --layers <LAYER_ARN> \
+           --memory-size 3072 \
+           --timeout 900
+
+    Repeat for: BudgetAgent, ImpactAgent, UrgencyAgent, CommunityAgent
+    (1 GB RAM is sufficient for Budget, Urgency, and Community agents)
+
+
+────────────────────────────────────────
+  3.4  AWS LAMBDA — Optimization Engine
+────────────────────────────────────────
+
+  FILE: backend/optimization/engine.py
+
+  WHAT IT DOES:
+  Uses PuLP (COIN-OR CBC solver) to find Pareto-optimal allocation
+  solutions that maximize: α × Impact + β × Equity + γ × Efficiency.
+
+  DEPLOYMENT STEPS:
+
+  Step 1: Build the PuLP Lambda Layer (with CBC solver binary)
+    docker run --rm -v "$PWD":/var/task \
+      public.ecr.aws/sam/build-python3.11 \
+      pip install pulp numpy -t /var/task/pulp-layer/python/
+    cd pulp-layer
+    zip -r ../pulp-layer.zip python/
+    cd ..
+
+    aws lambda publish-layer-version \
+      --layer-name csao-pulp-solver \
+      --zip-file fileb://pulp-layer.zip \
+      --compatible-runtimes python3.11
+
+  Step 2: If deploying as a separate Lambda (production):
+    Create optimization_handler.py:
+    ─────────────────────────────────────
+    import json
+    from backend.optimization.engine import OptimizationEngine
+    from backend.models.schemas import AllocationContext, Proposal
+
+    def handler(event, context):
+        engine = OptimizationEngine(
+            alpha=event.get('alpha', 0.40),
+            beta=event.get('beta', 0.35),
+            gamma=event.get('gamma', 0.25),
+        )
+        ctx = AllocationContext(**event['context'])
+        proposals = [Proposal(**p) for p in event['proposals']]
+        solutions = engine.optimize(ctx, proposals)
+        return [s.model_dump() for s in solutions]
+    ─────────────────────────────────────
+
+  NOTES:
+  • Memory: 3 GB (CBC solver is memory-intensive)
+  • Timeout: 900 seconds (15 minutes)
+  • PuLP + CBC are pure Python/C — no GPU needed
+
+
+────────────────────────────────────────
+  3.5  AWS LAMBDA — Bias Detector
+────────────────────────────────────────
+
+  FILE: backend/bias/detector.py
+
+  WHAT IT DOES:
+  Checks every allocation for fairness. Computes Gini coefficient,
+  Demographic Parity Difference, Disparate Impact Ratio, and rural
+  allocation percentage. Flags violations for human review.
+
+  DEPLOYMENT:
+  For prototype — included in the API Lambda (Section 3.2).
+  For production — can be deployed as a separate Lambda.
+
+  Production Enhancement:
+  Integrate with Amazon SageMaker Clarify for more comprehensive bias
+  analysis. See the code comments in detector.py for the SageMaker
+  Clarify API call pattern.
+
+  If flagged, the function publishes to an SNS topic (Section 3.13).
+
+
+────────────────────────────────────────
+  3.6  AWS LAMBDA — Explainability Engine
+────────────────────────────────────────
+
+  FILE: backend/explainability/engine.py
+
+  WHAT IT DOES:
+  Generates human-readable explanations for allocation decisions in
+  English and Hindi. Prototype uses templates; production uses Bedrock.
+
+  DEPLOYMENT:
+  For prototype — included in the API Lambda (Section 3.2).
+
+  Production Enhancement:
+  Replace _generate_text() with Amazon Bedrock (Claude 3 Haiku):
+    bedrock = boto3.client('bedrock-runtime', region_name='us-east-1')
+    response = bedrock.invoke_model(
+        modelId='anthropic.claude-3-haiku-20240307-v1:0',
+        body=json.dumps({...}),
+        contentType='application/json'
+    )
+
+  For Hindi translation:
+    translate = boto3.client('translate')
+    result = translate.translate_text(
+        Text=text, SourceLanguageCode='en', TargetLanguageCode='hi'
+    )
+
+  For audio explanations:
+    polly = boto3.client('polly')
+    response = polly.synthesize_speech(
+        Text=hindi_text, OutputFormat='mp3',
+        VoiceId='Aditi', LanguageCode='hi-IN'
+    )
+
+
+────────────────────────────────────────
+  3.7  AMAZON API GATEWAY — REST API
+────────────────────────────────────────
+
+  WHAT IT DOES:
+  Public-facing entry point for all API calls. Routes requests to
+  the Lambda API server.
+
+  DEPLOYMENT STEPS:
+
+  Step 1: Create the HTTP API
+    aws apigatewayv2 create-api \
+      --name csao-api \
+      --protocol-type HTTP
+
+  Step 2: Create the Lambda integration
+    aws apigatewayv2 create-integration \
+      --api-id <API_ID> \
+      --integration-type AWS_PROXY \
+      --integration-uri arn:aws:lambda:<REGION>:<ACCOUNT_ID>:function:csao-api-server \
+      --payload-format-version 2.0
+
+  Step 3: Create the default route
+    aws apigatewayv2 create-route \
+      --api-id <API_ID> \
+      --route-key '$default' \
+      --target integrations/<INTEGRATION_ID>
+
+  Step 4: Create a stage and deploy
+    aws apigatewayv2 create-stage \
+      --api-id <API_ID> \
+      --stage-name prod \
+      --auto-deploy
+
+  Step 5: Configure CORS
+    aws apigatewayv2 update-api \
+      --api-id <API_ID> \
+      --cors-configuration AllowOrigins='*',AllowMethods='*',AllowHeaders='*'
+
+  Step 6: (Optional) Set up a custom domain
+    aws apigatewayv2 create-domain-name \
+      --domain-name api.resource-optimizer.yourdomain.com \
+      --domain-name-configurations CertificateArn=<ACM_CERT_ARN>
+
+  Step 7: Grant API Gateway permission to invoke Lambda
+    aws lambda add-permission \
+      --function-name csao-api-server \
+      --statement-id apigateway-invoke \
+      --action lambda:InvokeFunction \
+      --principal apigateway.amazonaws.com \
+      --source-arn "arn:aws:execute-api:<REGION>:<ACCOUNT_ID>:<API_ID>/*"
+
+  Your API will be available at:
+    https://<API_ID>.execute-api.<REGION>.amazonaws.com/prod/
+
+
+────────────────────────────────────────
+  3.8  AWS STEP FUNCTIONS — Orchestration
+────────────────────────────────────────
+
+  FILE: backend/negotiation/coordinator.py (logic reference)
+
+  WHAT IT DOES:
+  Orchestrates the full pipeline: parallel agent invocation → debate
+  rounds → convergence check → optimization → explainability → bias.
+
+  DEPLOYMENT STEPS:
+
+  Step 1: Create the state machine definition (workflow.asl.json):
+    {
+      "StartAt": "ProposalPhase",
+      "States": {
+        "ProposalPhase": {
+          "Type": "Parallel",
+          "Branches": [
+            {
+              "StartAt": "InvokeEquityAgent",
+              "States": {
+                "InvokeEquityAgent": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:lambda:<REGION>:<ACCOUNT_ID>:function:csao-equity-agent",
+                  "End": true
+                }
+              }
+            },
+            {
+              "StartAt": "InvokeBudgetAgent",
+              "States": {
+                "InvokeBudgetAgent": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:lambda:<REGION>:<ACCOUNT_ID>:function:csao-budget-agent",
+                  "End": true
+                }
+              }
+            },
+            {
+              "StartAt": "InvokeImpactAgent",
+              "States": {
+                "InvokeImpactAgent": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:lambda:<REGION>:<ACCOUNT_ID>:function:csao-impact-agent",
+                  "End": true
+                }
+              }
+            },
+            {
+              "StartAt": "InvokeUrgencyAgent",
+              "States": {
+                "InvokeUrgencyAgent": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:lambda:<REGION>:<ACCOUNT_ID>:function:csao-urgency-agent",
+                  "End": true
+                }
+              }
+            },
+            {
+              "StartAt": "InvokeCommunityAgent",
+              "States": {
+                "InvokeCommunityAgent": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:lambda:<REGION>:<ACCOUNT_ID>:function:csao-community-agent",
+                  "End": true
+                }
+              }
+            }
+          ],
+          "Next": "DebatePhase"
+        },
+        "DebatePhase": {
+          "Type": "Task",
+          "Resource": "arn:aws:lambda:<REGION>:<ACCOUNT_ID>:function:csao-negotiation-coordinator",
+          "Next": "CheckConvergence"
+        },
+        "CheckConvergence": {
+          "Type": "Choice",
+          "Choices": [
+            {
+              "Variable": "$.converged",
+              "BooleanEquals": true,
+              "Next": "OptimizationEngine"
+            }
+          ],
+          "Default": "DebatePhase"
+        },
+        "OptimizationEngine": {
+          "Type": "Task",
+          "Resource": "arn:aws:lambda:<REGION>:<ACCOUNT_ID>:function:csao-optimization-engine",
+          "TimeoutSeconds": 900,
+          "Next": "BiasDetection"
+        },
+        "BiasDetection": {
+          "Type": "Task",
+          "Resource": "arn:aws:lambda:<REGION>:<ACCOUNT_ID>:function:csao-bias-detector",
+          "Next": "Explainability"
+        },
+        "Explainability": {
+          "Type": "Task",
+          "Resource": "arn:aws:lambda:<REGION>:<ACCOUNT_ID>:function:csao-explainability-engine",
+          "End": true
+        }
+      }
+    }
+
+  Step 2: Create the state machine
+    aws stepfunctions create-state-machine \
+      --name csao-allocation-workflow \
+      --definition file://workflow.asl.json \
+      --role-arn arn:aws:iam::<ACCOUNT_ID>:role/csao-step-functions-role
+
+  Step 3: (Optional) Trigger via EventBridge
+    aws events put-rule \
+      --name csao-new-request \
+      --event-pattern '{"source":["csao.allocation"],"detail-type":["NewRequest"]}'
+
+    aws events put-targets \
+      --rule csao-new-request \
+      --targets "Id=1,Arn=<STATE_MACHINE_ARN>,RoleArn=<EVENTS_ROLE_ARN>"
+
+
+────────────────────────────────────────
+  3.9  AMAZON S3 — Static Assets
+────────────────────────────────────────
+
+  WHAT IT DOES:
+  Stores explanation documents, audio files (Polly output), bias
+  reports, and static frontend assets.
+
+  DEPLOYMENT STEPS:
+
+  Step 1: Create the bucket
+    aws s3 mb s3://csao-artifacts-<ACCOUNT_ID> --region <REGION>
+
+  Step 2: Enable versioning
+    aws s3api put-bucket-versioning \
+      --bucket csao-artifacts-<ACCOUNT_ID> \
+      --versioning-configuration Status=Enabled
+
+  Step 3: Enable server-side encryption
+    aws s3api put-bucket-encryption \
+      --bucket csao-artifacts-<ACCOUNT_ID> \
+      --server-side-encryption-configuration '{
+        "Rules": [{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"aws:kms"}}]
+      }'
+
+  Step 4: Set lifecycle policy (archive after 90 days)
+    aws s3api put-bucket-lifecycle-configuration \
+      --bucket csao-artifacts-<ACCOUNT_ID> \
+      --lifecycle-configuration '{
+        "Rules": [{
+          "ID": "ArchiveOldArtifacts",
+          "Status": "Enabled",
+          "Transitions": [{"Days": 90, "StorageClass": "GLACIER"}]
+        }]
+      }'
+
+
+────────────────────────────────────────
+  3.10  AMAZON SAGEMAKER — ML Model (Production Only)
+────────────────────────────────────────
+
+  FILE: backend/agents/impact_agent.py (production enhancement)
+
+  WHAT IT DOES:
+  Trains and hosts an XGBoost model for impact prediction. Currently
+  the prototype uses a heuristic formula in _predict_impact().
+
+  DEPLOYMENT STEPS:
+
+  Step 1: Prepare training data
+    Upload historical allocation-outcome CSV to S3:
+    aws s3 cp training_data.csv s3://csao-artifacts-<ACCOUNT_ID>/training/
+
+  Step 2: Create a SageMaker training job
+    aws sagemaker create-training-job \
+      --training-job-name csao-impact-model \
+      --algorithm-specification \
+          TrainingImage=<XGBOOST_IMAGE_URI>,TrainingInputMode=File \
+      --role-arn arn:aws:iam::<ACCOUNT_ID>:role/SageMakerExecutionRole \
+      --input-data-config '[{
+          "ChannelName":"train",
+          "DataSource":{"S3DataSource":{
+            "S3DataType":"S3Prefix",
+            "S3Uri":"s3://csao-artifacts-<ACCOUNT_ID>/training/",
+            "S3DataDistributionType":"FullyReplicated"
+          }}
+      }]' \
+      --output-data-config \
+          S3OutputPath=s3://csao-artifacts-<ACCOUNT_ID>/model/ \
+      --resource-config \
+          InstanceType=ml.m5.xlarge,InstanceCount=1,VolumeSizeInGB=10
+
+  Step 3: Deploy to serverless endpoint
+    aws sagemaker create-endpoint-config \
+      --endpoint-config-name csao-impact-config \
+      --production-variants '[{
+          "VariantName":"default",
+          "ModelName":"csao-impact-model",
+          "ServerlessConfig":{"MemorySizeInMB":4096,"MaxConcurrency":10}
+      }]'
+
+    aws sagemaker create-endpoint \
+      --endpoint-name impact-predictor \
+      --endpoint-config-name csao-impact-config
+
+
+────────────────────────────────────────
+  3.11  AMAZON BEDROCK — NLP Explanations (Production Only)
+────────────────────────────────────────
+
+  FILE: backend/explainability/engine.py (production enhancement)
+
+  WHAT IT DOES:
+  Uses Claude 3 Haiku to generate natural language explanations.
+
+  DEPLOYMENT STEPS:
+
+  Step 1: Enable Bedrock model access
+    Go to AWS Console → Bedrock → Model Access → Request Access to:
+    • anthropic.claude-3-haiku-20240307-v1:0
+
+  Step 2: Add IAM permissions to the Lambda execution role
+    {
+      "Effect": "Allow",
+      "Action": ["bedrock:InvokeModel"],
+      "Resource": "arn:aws:bedrock:<REGION>::foundation-model/anthropic.claude-3-haiku*"
+    }
+
+  Step 3: Update explainability/engine.py to call Bedrock
+    (See code comments in the file for the exact API pattern)
+
+  No separate deployment needed — Bedrock is a managed API service.
+
+
+────────────────────────────────────────
+  3.12  AMAZON CLOUDWATCH — Monitoring
+────────────────────────────────────────
+
+  WHAT IT DOES:
+  Collects metrics, logs, and alarms for all services.
+
+  DEPLOYMENT STEPS:
+
+  Step 1: Create a custom dashboard
+    aws cloudwatch put-dashboard \
+      --dashboard-name CSAO-Dashboard \
+      --dashboard-body '{
+        "widgets": [
+          {"type":"metric","properties":{
+            "metrics":[["CSAO","objective_value"],["CSAO","gini_coefficient"],
+                       ["CSAO","solve_time_ms"],["CSAO","budget_utilization_percentage"]],
+            "title":"Allocation Metrics"
+          }},
+          {"type":"metric","properties":{
+            "metrics":[["AWS/Lambda","Invocations","FunctionName","csao-api-server"],
+                       ["AWS/Lambda","Errors","FunctionName","csao-api-server"]],
+            "title":"API Lambda Health"
+          }}
+        ]
+      }'
+
+  Step 2: Create alarms
+    aws cloudwatch put-metric-alarm \
+      --alarm-name csao-high-error-rate \
+      --metric-name Errors \
+      --namespace AWS/Lambda \
+      --statistic Sum \
+      --period 300 \
+      --threshold 5 \
+      --comparison-operator GreaterThanThreshold \
+      --evaluation-periods 2 \
+      --dimensions Name=FunctionName,Value=csao-api-server \
+      --alarm-actions arn:aws:sns:<REGION>:<ACCOUNT_ID>:csao-alerts
+
+
+────────────────────────────────────────
+  3.13  AMAZON SNS — Bias Notifications
+────────────────────────────────────────
+
+  WHAT IT DOES:
+  Sends email/SMS alerts when a solution is flagged for bias.
+
+  DEPLOYMENT STEPS:
+
+  Step 1: Create the topic
+    aws sns create-topic --name csao-bias-alerts
+
+  Step 2: Subscribe reviewers
+    aws sns subscribe \
+      --topic-arn arn:aws:sns:<REGION>:<ACCOUNT_ID>:csao-bias-alerts \
+      --protocol email \
+      --notification-endpoint reviewer@example.com
+
+  Step 3: Grant Lambda permission to publish
+    Add to the Lambda execution role:
+    {
+      "Effect": "Allow",
+      "Action": "sns:Publish",
+      "Resource": "arn:aws:sns:<REGION>:<ACCOUNT_ID>:csao-bias-alerts"
+    }
+
+
+────────────────────────────────────────
+  3.14  AMAZON DYNAMODB — Community Feedback (Optional)
+────────────────────────────────────────
+
+  FILE: backend/agents/community_agent.py (production enhancement)
+
+  WHAT IT DOES:
+  Stores citizen survey data and community feedback for the
+  Community Agent to query.
+
+  DEPLOYMENT STEPS:
+
+  Step 1: Create the table
+    aws dynamodb create-table \
+      --table-name community_feedback \
+      --attribute-definitions \
+          AttributeName=panchayat_id,AttributeType=S \
+          AttributeName=feedback_id,AttributeType=S \
+      --key-schema \
+          AttributeName=panchayat_id,KeyType=HASH \
+          AttributeName=feedback_id,KeyType=RANGE \
+      --billing-mode PAY_PER_REQUEST
+
+  Step 2: Add to Lambda execution role
+    {
+      "Effect": "Allow",
+      "Action": ["dynamodb:Query", "dynamodb:GetItem"],
+      "Resource": "arn:aws:dynamodb:<REGION>:<ACCOUNT_ID>:table/community_feedback"
+    }
+
+
+================================================================================
+  4. COMPLETE AWS CREDIT COST ESTIMATE
+================================================================================
+
+  Below is the estimated MONTHLY cost for running the full system.
+  Assumes MODERATE usage: ~1,000 allocation runs/month, 10 panchayats.
+
+  ┌──────────────────────────────────┬──────────┬───────────────────────────────┐
+  │ AWS Service                      │ Monthly  │ Notes                         │
+  ├──────────────────────────────────┼──────────┼───────────────────────────────┤
+  │ CORE INFRASTRUCTURE (Always-On)  │          │                               │
+  ├──────────────────────────────────┼──────────┼───────────────────────────────┤
+  │ Amazon RDS (db.t3.medium,        │ $70      │ Multi-AZ PostgreSQL, 100GB    │
+  │   Multi-AZ)                      │          │ gp3 SSD, automated backups    │
+  ├──────────────────────────────────┼──────────┼───────────────────────────────┤
+  │ Amazon S3 (artifacts storage)    │ $3       │ ~10 GB stored, minimal        │
+  │                                  │          │ requests                      │
+  ├──────────────────────────────────┼──────────┼───────────────────────────────┤
+  │ COMPUTE (Pay-Per-Use)            │          │                               │
+  ├──────────────────────────────────┼──────────┼───────────────────────────────┤
+  │ AWS Lambda (API Server)          │ $5       │ 3 GB × ~30s avg × 1K req/mo   │
+  ├──────────────────────────────────┼──────────┼───────────────────────────────┤
+  │ AWS Lambda (5 Agents)            │ $8       │ 5 × 1-3 GB × ~10s × 1K runs  │
+  ├──────────────────────────────────┼──────────┼───────────────────────────────┤
+  │ AWS Lambda (Optimization)        │ $6       │ 3 GB × ~15s × 1K runs         │
+  ├──────────────────────────────────┼──────────┼───────────────────────────────┤
+  │ AWS Lambda (Bias + Explain)      │ $3       │ 1 GB × ~5s × 1K runs          │
+  ├──────────────────────────────────┼──────────┼───────────────────────────────┤
+  │ API Gateway (HTTP API)           │ $1       │ $1.00 per million requests     │
+  ├──────────────────────────────────┼──────────┼───────────────────────────────┤
+  │ Step Functions (Standard)        │ $3       │ ~$0.025 per 1K state trans.   │
+  ├──────────────────────────────────┼──────────┼───────────────────────────────┤
+  │ MONITORING                       │          │                               │
+  ├──────────────────────────────────┼──────────┼───────────────────────────────┤
+  │ CloudWatch (Logs + Metrics)      │ $5       │ Log ingestion + custom metrics│
+  ├──────────────────────────────────┼──────────┼───────────────────────────────┤
+  │ SNS (Bias Alerts)                │ $0       │ Free tier (< 1K emails/mo)    │
+  ├──────────────────────────────────┼──────────┼───────────────────────────────┤
+  │ FRONTEND HOSTING                 │          │                               │
+  ├──────────────────────────────────┼──────────┼───────────────────────────────┤
+  │ S3 + CloudFront (Web App)        │ $2       │ CDN caching + bandwidth       │
+  ├──────────────────────────────────┼──────────┼───────────────────────────────┤
+  │                                  │          │                               │
+  │ ► PROTOTYPE MONTHLY TOTAL        │ ~$106    │ Without ML/NLP services       │
+  │                                  │          │                               │
+  ├──────────────────────────────────┼──────────┼───────────────────────────────┤
+  │ PRODUCTION ADD-ONS               │          │                               │
+  ├──────────────────────────────────┼──────────┼───────────────────────────────┤
+  │ SageMaker Serverless Inference   │ $15      │ ~$0.00012/sec, scales to zero │
+  │   (Impact Predictor)             │          │ 1K inferences × ~5s each      │
+  ├──────────────────────────────────┼──────────┼───────────────────────────────┤
+  │ Amazon Bedrock (Claude Haiku)    │ $10      │ ~$0.00025/1K input tokens +   │
+  │                                  │          │ $0.00125/1K output tokens      │
+  │                                  │          │ 1K explanations/month          │
+  ├──────────────────────────────────┼──────────┼───────────────────────────────┤
+  │ Amazon Translate                 │ $8       │ $15/million characters         │
+  │                                  │          │ ~500K chars/month              │
+  ├──────────────────────────────────┼──────────┼───────────────────────────────┤
+  │ Amazon Polly (Hindi Audio)       │ $4       │ $4/million characters          │
+  │                                  │          │ ~1M chars/month                │
+  ├──────────────────────────────────┼──────────┼───────────────────────────────┤
+  │ DynamoDB (Community Feedback)    │ $2       │ On-demand, minimal reads       │
+  ├──────────────────────────────────┼──────────┼───────────────────────────────┤
+  │ SageMaker Clarify (Bias)         │ $5       │ ml.m5.xlarge processing jobs   │
+  │                                  │          │ 1K bias checks/month           │
+  ├──────────────────────────────────┼──────────┼───────────────────────────────┤
+  │                                  │          │                               │
+  │ ► FULL PRODUCTION MONTHLY TOTAL  │ ~$150    │ All services included          │
+  │                                  │          │                               │
+  ├──────────────────────────────────┼──────────┼───────────────────────────────┤
+  │ ANNUAL ESTIMATES                 │          │                               │
+  ├──────────────────────────────────┼──────────┼───────────────────────────────┤
+  │ Prototype (12 months)            │ ~$1,272  │ Core infrastructure only       │
+  │ Full Production (12 months)      │ ~$1,800  │ All services included          │
+  └──────────────────────────────────┴──────────┴───────────────────────────────┘
+
+  COST-SAVING TIPS:
+  ─────────────────
+  • Use RDS Reserved Instances (1-year): Save ~40% on database costs
+    → Reduces RDS from $70/mo to ~$42/mo
+  • Use AWS Free Tier (first 12 months):
+    → 1M free Lambda requests/month
+    → 750 hours RDS db.t3.micro free (switch from db.t3.medium)
+    → 25 GB free DynamoDB storage
+  • For hackathon/demo: Use db.t3.micro (free tier) → total ~$25-30/month
+  • Shut down RDS when not in use (development only):
+    aws rds stop-db-instance --db-instance-identifier csao-database
+  • Use Lambda SnapStart to reduce cold-start latency
+
+  AWS CREDITS FOR HACKATHON:
+  ──────────────────────────
+  • For a 3-day hackathon demo: ~$5-10 total
+  • For a 1-month prototype trial: ~$25-50 (using free tier + db.t3.micro)
+  • For a 3-month production pilot: ~$350-500
+
+================================================================================
+  END OF DEPLOYMENT GUIDE
+================================================================================

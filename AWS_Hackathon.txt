@@ -1,0 +1,146 @@
+AWS Hackathon
+
+Problem Statement
+
+India has ~255,000 gram panchayats and 3.5M+ NGOs making resource allocation
+decisions manually.
+
+Key Issues:
+
+Average MGNREGA annual budget reference across past few years: ~₹86,000 Cr
+Estimated allocation inefficiency impact: ₹750 Cr+ annually according to the reports
+
+Solution Overview
+
+AI Resource Allocation Optimizer
+
+A multi-agent AI allocation system that balances:
+
+Core Flow:
+
+Multi-Agent System
+
+Agents:
+
+20–30% budget inefficiency due to manual decisions
+Rural communities receive disproportionately lower allocations
+No structured transparency → corruption allegations
+No measurable impact tracking
+Decision cycles take ~4 weeks
+
+Equity
+Impact
+Budget constraints
+Urgency
+Community preference
+
+1. Communities submit needs (mobile app, and voice-enabled)
+2. 5 AI agents negotiate allocations
+3. Multi-objective optimization engine computes optimal split
+4. Explainability engine generates "why" in vernacular
+5. Continuous ML learning from outcomes.
+
+1. Equity Agent → Minimizes Gini coefficient
+2. Budget Agent → Enforces financial constraints
+3. Impact Agent → Maximizes predicted outcome improvement
+4. Urgency Agent → Prioritizes emergencies
+5. Community Agent → Incorporates citizen preferences
+
+Negotiation Protocol:
+
+Optimization Model
+
+*α Impact + β Equity + γ Efficiency
+
+Constraints:
+
+Solvers: PuLP
+
+AWS Architecture
+
+Frontend:
+
+Compute (Serverless):
+
+AI/ML:
+
+Proposal phase
+Debate phase
+Nash equilibrium convergence
+Pareto frontier generation (top 3 solutions)
+Human approval step
+
+Total Allocation ≤ Budget
+Rural Initiatives ≥ 25%
+Allocation ≥ 0
+Historical utilization limits
+
+Amazon S3 + CloudFront: Hosts the web dashboard for government officials.
+React Native + SQLite: Mobile app for Panchayat leaders with offline-first capabilities.
+AWS Lambda: Runs the Python-based AI negotiation agents and optimization logic.
+AWS Step Functions: Orchestrates the multi-step workflow (e.g., Impact Assessment →
+Budget Check → Final Approval).
+Amazon EventBridge: Automatically triggers allocation workflows when new data is
+submitted.
+Amazon SageMaker: Trains and hosts the XGBoost model to predict social impact
+scores.
+SageMaker Serverless Inference: Deploys models on a pay-per-use basis (scales to
+zero) to keep operational costs low.
+
+Data & Offline Sync:
+
+Security & Compliance:
+
+Cost Model
+
+Line Item Cost
+Compute (Lambda + Fargate) ₹5,000
+ML/AI (SageMaker + Bedrock) ₹13,000
+Storage (RDS + S3) ₹11,000
+Monitoring & Transfer ₹6,500
+GROSS OPERATING COST ₹35,500
+Startup Credits -₹27,500
+NET MONTHLY COST
+(for 1000 Panchayats)
+₹8,000
+
+Responsible AI
+
+SageMaker Clarify: Detects and flags potential bias in allocation decisions (e.g.,
+ensuring rural areas get their fair share).
+Amazon Bedrock (Claude 3 Haiku): Generates simple, vernacular explanations for
+every allocation decision.
+Amazon RDS (PostgreSQL): Primary relational database for structured government
+data.
+AWS AppSync + DynamoDB: Manages bi-directional data sync between offline mobile
+apps and the cloud.
+Amazon OpenSearch Service: powers the analytics dashboard for real-time
+monitoring.
+Amazon S3: Stores document artifacts and audit logs.
+AWS KMS: Encrypts sensitive data at rest (Aadhaar/Personal info).
+TLS 1.3: Secures all data in transit.
+IAM Roles: Enforces "Least Privilege" access for all services.
+DPDP Act Aligned: Architecture designed to meet India's Digital Personal Data
+Protection standards.
+
+Hard-coded fairness constraints
+Monthly bias audits (Clarify)
+Counterfactual explanations
+Human-in-loop final approval
+
+Real-World Viability
+
+Scaling Plan
+
+Phase 1 (Months 1–2): Deploy to 10 panchayats
+Phase 2 (Months 3–4): Improve ML models
+Phase 3 (Months 5–6): State-level partnership (100 panchayats)
+Year 2: 1000+ panchayats rollout.
+
+Appeals mechanism
+Aadhaar encrypted, auto-purge policy
+Offline-first mobile (SQLite + DynamoDB sync)
+Voice input (Bhashini + Transcribe)
+SMS fallback for feature phones
+Edge deployment (IoT Greengrass)
+Vernacular language explanations

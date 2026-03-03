@@ -1,0 +1,1 @@
+from backend.negotiation.coordinator import NegotiationCoordinator
