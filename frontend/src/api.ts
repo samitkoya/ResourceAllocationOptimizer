@@ -20,6 +20,9 @@ export interface RequestData {
 export interface Solution {
     solution_id: string;
     allocations: Record<string, number>;
+    impact_score?: number;
+    equity_score?: number;
+    efficiency_score?: number;
     approval_date?: string;
 }
 
@@ -47,13 +50,18 @@ export interface AllocationPayload {
 }
 
 export const api = {
-    getPanchayats: async (): Promise<Panchayat[]> => {
-        const res = await axios.get(`${API_URL}/panchayats`);
+    getStates: async (): Promise<string[]> => {
+        const res = await axios.get(`${API_URL}/states`);
         return res.data;
     },
 
-    getRequests: async (): Promise<RequestData[]> => {
-        const res = await axios.get(`${API_URL}/requests`);
+    getPanchayats: async (state: string = "ALL"): Promise<Panchayat[]> => {
+        const res = await axios.get(`${API_URL}/panchayats?state=${state}`);
+        return res.data;
+    },
+
+    getRequests: async (state: string = "ALL"): Promise<RequestData[]> => {
+        const res = await axios.get(`${API_URL}/requests?state=${state}`);
         return res.data;
     },
 
@@ -83,8 +91,8 @@ export const api = {
         return res.data;
     },
 
-    runAllocation: async (budget: number): Promise<AllocationPayload> => {
-        const panchayats = await api.getPanchayats();
+    runAllocation: async (budget: number, state: string = "ALL"): Promise<AllocationPayload> => {
+        const panchayats = await api.getPanchayats(state);
         const pIds = panchayats.map(p => p.panchayat_id);
         const payload = {
             panchayat_ids: pIds,

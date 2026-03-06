@@ -91,10 +91,71 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+import pandas as pd
+import random
+from backend.models.schemas import Demographics, IncomeLevel, Panchayat, AllocationRequest, AllocationCategory, UrgencyLevel
+
+# ── Extract real states from dataset ──
+try:
+    _df = pd.read_csv("data/processed/training_data.csv")
+    _STATES = sorted(_df['state'].dropna().unique().tolist())
+    _STATE_DISTRICTS = _df.groupby('state')['district'].unique().to_dict()
+except Exception:
+    _STATES = ["Andhra Pradesh", "Maharashtra", "Rajasthan", "Uttar Pradesh", "West Bengal"]
+    _STATE_DISTRICTS = {"Rajasthan": ["Jaipur", "Jodhpur"]}
+
+# ── Dynamic generation cache for other states ──
+_dyn_panchayats = {}
+_dyn_requests = {}
+
+def get_dynamic_data(state: str):
+    if state in _dyn_panchayats:
+        return _dyn_panchayats[state], _dyn_requests[state]
+
+    districts = _STATE_DISTRICTS.get(state, [f"{state} District 1", f"{state} District 2"])
+    
+    ps = []
+    rs = []
+    for i, dist in enumerate(districts[:10]): # Cap at 10 districts for speed
+        p_id = f"PANCH-{state[:3].upper()}-{i}"
+        r_class = random.choice([True, False])
+        ps.append(Panchayat(
+            panchayat_id=p_id,
+            name=f"{dist} Gram",
+            state=state,
+            district=dist,
+            population=random.randint(3000, 25000),
+            rural_classification=r_class,
+            demographics=Demographics(
+                sc_population=random.randint(500, 2000),
+                st_population=random.randint(500, 1500),
+                obc_population=random.randint(2000, 5000),
+                general_population=random.randint(1000, 5000),
+                literacy_rate=random.uniform(40.0, 85.0),
+                income_level=IncomeLevel.BPL if r_class else IncomeLevel.APL,
+            ),
+            utilization_rate=random.uniform(0.5, 0.95),
+        ))
+        
+        rs.append(AllocationRequest(
+            request_id=f"REQ-{state[:3].upper()}-{i}",
+            panchayat_id=p_id,
+            amount_requested=random.randint(200000, 900000),
+            purpose=random.choice(["Road repair", "Health centre", "Water supply", "School extension"]),
+            category=random.choice(list(AllocationCategory)),
+            urgency_level=random.choice(list(UrgencyLevel)),
+        ))
+    
+    _dyn_panchayats[state] = ps
+    _dyn_requests[state] = rs
+    return ps, rs
+
 # ── Pre-load demo data ──────────────────────
 _PANCHAYATS = get_panchayats()
 _REQUESTS = get_requests()
 _PANCHAYAT_MAP = {p.panchayat_id: p for p in _PANCHAYATS}
+_dyn_panchayats["Rajasthan"] = _PANCHAYATS
+_dyn_requests["Rajasthan"] = _REQUESTS
 
 # ── Endpoints ───────────────────────────────
 
@@ -104,16 +165,37 @@ def health_check():
     return {"status": "healthy", "service": "resource-allocation-optimizer"}
 
 
+@app.get("/states")
+def list_states():
+    """Return all genuine Indian states extracted from the loaded dataset."""
+    return _STATES
+
+
 @app.get("/panchayats")
-def list_panchayats():
-    """Return all demo panchayats with their demographics."""
-    return [p.model_dump() for p in _PANCHAYATS]
+def list_panchayats(state: str = "ALL"):
+    """Return panchayats optionally filtered by state."""
+    if state == "ALL":
+        # Combine all generated ones thus far
+        out = []
+        for v in _dyn_panchayats.values():
+            out.extend(v)
+        return [p.model_dump() for p in (out or _PANCHAYATS)]
+    else:
+        ps, _ = get_dynamic_data(state)
+        return [p.model_dump() for p in ps]
 
 
 @app.get("/requests")
-def list_requests():
-    """Return all demo allocation requests."""
-    return [r.model_dump() for r in _REQUESTS]
+def list_requests(state: str = "ALL"):
+    """Return allocation requests optionally filtered by state."""
+    if state == "ALL":
+        out = []
+        for v in _dyn_requests.values():
+            out.extend(v)
+        return [r.model_dump() for r in (out or _REQUESTS)]
+    else:
+        _, rs = get_dynamic_data(state)
+        return [r.model_dump() for r in rs]
 
 
 @app.post("/allocate", response_model=AllocationPipelineResponse)
@@ -128,18 +210,28 @@ def run_allocation_pipeline(req: AllocationPipelineRequest, db: Session = Depend
       6. Bias detector checks fairness
     """
     # ── 1. Build context ──
+    # Rebuild map to include any dynamically generated ones
+    curr_map = {}
+    for ps_list in _dyn_panchayats.values():
+        for p in ps_list:
+            curr_map[p.panchayat_id] = p
+            
     panchayats = [
-        _PANCHAYAT_MAP[pid]
+        curr_map[pid]
         for pid in req.panchayat_ids
-        if pid in _PANCHAYAT_MAP
+        if pid in curr_map
     ]
     if not panchayats:
         raise HTTPException(
             status_code=400,
-            detail=f"No valid panchayat IDs found. Available: {list(_PANCHAYAT_MAP.keys())}",
+            detail=f"No valid panchayat IDs found.",
         )
 
-    requests = [r for r in _REQUESTS if r.panchayat_id in req.panchayat_ids]
+    curr_reqs = []
+    for rs_list in _dyn_requests.values():
+        curr_reqs.extend(rs_list)
+        
+    requests = [r for r in curr_reqs if r.panchayat_id in req.panchayat_ids]
     if not requests:
         raise HTTPException(
             status_code=400,
@@ -247,7 +339,17 @@ def run_allocation_pipeline(req: AllocationPipelineRequest, db: Session = Depend
 @app.post("/requests")
 def create_request(req: AllocationRequest):
     """Add a new demo request to the simulation pool."""
-    _REQUESTS.append(req)
+    # Find which state this belongs to and insert it
+    added = False
+    for state, ps in _dyn_panchayats.items():
+        if any(p.panchayat_id == req.panchayat_id for p in ps):
+            _dyn_requests[state].append(req)
+            added = True
+            break
+            
+    if not added:
+        _REQUESTS.append(req)
+        
     return {"status": "success", "request_id": req.request_id}
 
 

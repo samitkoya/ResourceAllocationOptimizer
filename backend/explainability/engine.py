@@ -54,8 +54,19 @@ AWS Implementation:
 • Explanations are stored in S3 and linked to the Solution record in RDS.
 """
 
+import os
 from decimal import Decimal
 from typing import Dict, List
+
+from dotenv import load_dotenv
+load_dotenv()
+
+try:
+    from google import genai
+    from google.genai import types
+    HAS_GENAI = True
+except ImportError:
+    HAS_GENAI = False
 
 from backend.models.schemas import (
     AllocationContext,
@@ -155,9 +166,34 @@ class ExplainabilityEngine:
 
         full_text = summary + contrib_text + constraint_text
 
-        # Hindi translation (prototype: simple keyword replacement)
-        if language == "hi":
-            full_text = self._translate_to_hindi(full_text)
+        # Use Gemini 2.5 Flash if API key is provided, else fallback to template
+        api_key = os.environ.get("GEMINI_API_KEY")
+        if HAS_GENAI and api_key:
+            client = genai.Client(api_key=api_key)
+            prompt = (
+                f"You are the AI Resource Allocation Optimizer. You need to explain the following budget allocation "
+                f"in simple, transparent, and minimal terms. Write directly to the reader.\n\n"
+                f"Details:\n{full_text}\n\n"
+            )
+            if language == "hi":
+                prompt += "CRITICAL: The output MUST be entirely in HINDI. Do NOT write in English.\n"
+            else:
+                prompt += "Please provide the explanation in a structured, minimal, and highly readable manner.\n"
+                
+            try:
+                response = client.models.generate_content(
+                    model='gemini-2.5-flash',
+                    contents=prompt,
+                )
+                if response.text:
+                    full_text = response.text
+            except Exception as e:
+                print(f"Gemini API generation failed: {e}. Falling back to default.")
+                if language == "hi":
+                    full_text = self._translate_to_hindi(full_text)
+        else:
+            if language == "hi":
+                full_text = self._translate_to_hindi(full_text)
 
         # Structured data for frontend visualization
         structured_data = {
