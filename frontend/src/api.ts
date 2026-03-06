@@ -11,8 +11,10 @@ export interface Panchayat {
 
 export interface RequestData {
     request_id: string;
+    panchayat_id: string;
     amount_requested: number;
     purpose: string;
+    urgency_level?: string;
 }
 
 export interface Solution {
@@ -29,6 +31,21 @@ export interface BiasReport {
     flagged: boolean;
 }
 
+export interface Explanation {
+    solution_id: string;
+    text: string;
+    agent_contributions: Record<string, number>;
+}
+
+export interface AllocationPayload {
+    solutions: Solution[];
+    explanations: Explanation[];
+    bias_metrics: BiasReport;
+    agent_rationales: Record<string, string>;
+    negotiation_rounds: number;
+    converged: boolean;
+}
+
 export const api = {
     getPanchayats: async (): Promise<Panchayat[]> => {
         const res = await axios.get(`${API_URL}/panchayats`);
@@ -40,6 +57,11 @@ export const api = {
         return res.data;
     },
 
+    createRequest: async (request: Omit<RequestData, 'request_id'>) => {
+        const res = await axios.post(`${API_URL}/requests`, request);
+        return res.data;
+    },
+
     getSolutions: async (): Promise<Solution[]> => {
         const res = await axios.get(`${API_URL}/solutions`);
         return res.data;
@@ -48,8 +70,7 @@ export const api = {
     getLatestSolution: async (): Promise<Solution | null> => {
         const solutions = await api.getSolutions();
         if (!solutions || solutions.length === 0) return null;
-        // Assuming the API returns them, grab the first one (or we might need to sort by date)
-        return solutions[solutions.length - 1]; // or whatever logic for "latest"
+        return solutions[solutions.length - 1];
     },
 
     getBiasReport: async (solutionId: string): Promise<BiasReport> => {
@@ -57,7 +78,12 @@ export const api = {
         return res.data;
     },
 
-    runAllocation: async (budget: number) => {
+    getExplanation: async (solutionId: string): Promise<Explanation> => {
+        const res = await axios.get(`${API_URL}/explain/${solutionId}`);
+        return res.data;
+    },
+
+    runAllocation: async (budget: number): Promise<AllocationPayload> => {
         const panchayats = await api.getPanchayats();
         const pIds = panchayats.map(p => p.panchayat_id);
         const payload = {

@@ -65,6 +65,7 @@ from backend.models.schemas import (
     AllocationContext,
     AllocationPipelineRequest,
     AllocationPipelineResponse,
+    AllocationRequest,
     Budget,
     Solution,
 )
@@ -184,6 +185,9 @@ def run_allocation_pipeline(req: AllocationPipelineRequest, db: Session = Depend
     agent_contributions = {
         agent.name: agent.weight for agent in agents
     }
+    agent_rationales = {
+        prop.agent_name: prop.rationale for prop in proposals
+    }
     explanations = [
         explain_engine.explain(sol, context, agent_contributions)
         for sol in solutions
@@ -234,9 +238,17 @@ def run_allocation_pipeline(req: AllocationPipelineRequest, db: Session = Depend
         solutions=solutions,
         explanations=explanations,
         bias_metrics=bias_metrics,
+        agent_rationales=agent_rationales,
         negotiation_rounds=rounds,
         converged=converged,
     )
+
+
+@app.post("/requests")
+def create_request(req: AllocationRequest):
+    """Add a new demo request to the simulation pool."""
+    _REQUESTS.append(req)
+    return {"status": "success", "request_id": req.request_id}
 
 
 @app.get("/solutions")

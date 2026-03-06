@@ -229,5 +229,6 @@ class AllocationPipelineResponse(BaseModel):
     solutions: List[Solution]
     explanations: List[Explanation]
     bias_metrics: BiasMetrics
+    agent_rationales: Dict[str, str] = Field(default_factory=dict)
     negotiation_rounds: int
     converged: bool
