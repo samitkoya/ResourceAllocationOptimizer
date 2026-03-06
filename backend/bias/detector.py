@@ -96,6 +96,8 @@ class BiasDetector:
         dpd = self._demographic_parity(allocations, pmap)
         dir_ = self._disparate_impact(allocations, pmap)
         rural_pct = self._rural_percentage(allocations, pmap)
+        sc_st_ratio = self._sc_st_equity(allocations, pmap)
+        bpl_ratio = self._income_level_equity(allocations, pmap)
 
         # Equal opportunity difference (simplified: same as DPD for prototype)
         eod = dpd
@@ -104,6 +106,7 @@ class BiasDetector:
             abs(dpd) >= self.DPD_THRESHOLD
             or dir_ < self.DIR_THRESHOLD
             or rural_pct < self.RURAL_MINIMUM * 100
+            or sc_st_ratio < 0.15 # Minimum 15% should to high SC/ST areas based on typical demographics
         )
 
         return BiasMetrics(
@@ -111,6 +114,8 @@ class BiasDetector:
             equal_opportunity_difference=round(eod, 4),
             disparate_impact_ratio=round(dir_, 4),
             rural_allocation_percentage=round(rural_pct, 2),
+            sc_st_allocation_ratio=round(sc_st_ratio, 4),
+            bpl_allocation_ratio=round(bpl_ratio, 4),
             gini_coefficient=round(gini, 4),
             flagged=flagged,
         )
@@ -217,3 +222,44 @@ class BiasDetector:
             if pmap.get(pid) and pmap[pid].rural_classification
         )
         return (rural_total / total) * 100.0
+
+    @staticmethod
+    def _sc_st_equity(
+        allocations: Dict[str, Decimal],
+        pmap: Dict[str, Panchayat],
+    ) -> float:
+        """
+        Calculates the proportion of total funds going to panchayats 
+        with significant SC/ST populations (>30%).
+        """
+        total = sum(float(v) for v in allocations.values())
+        if total <= 0:
+            return 0.0
+        
+        sc_st_total = 0.0
+        for pid, amt in allocations.items():
+            p = pmap.get(pid)
+            if p and p.population > 0:
+                sc_st_pct = (p.demographics.sc_population + p.demographics.st_population) / p.population
+                if sc_st_pct > 0.30:  # 30% threshold
+                    sc_st_total += float(amt)
+        return sc_st_total / total
+
+    @staticmethod
+    def _income_level_equity(
+        allocations: Dict[str, Decimal],
+        pmap: Dict[str, Panchayat],
+    ) -> float:
+        """
+        Calculates proportion of funds going to BPL (Below Poverty Line) panchayats.
+        """
+        total = sum(float(v) for v in allocations.values())
+        if total <= 0:
+            return 0.0
+            
+        bpl_total = sum(
+            float(v)
+            for pid, v in allocations.items()
+            if pmap.get(pid) and pmap[pid].demographics.income_level.value == 'bpl'
+        )
+        return bpl_total / total

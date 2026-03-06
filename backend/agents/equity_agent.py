@@ -38,21 +38,40 @@ class EquityAgent(Agent):
         """
         Propose allocations that minimise inequality.
 
-        Strategy: allocate inversely proportional to literacy rate
-        (proxy for development) so less-developed villages get more.
+        Strategy: Uses ML equity model (when available) blended with
+        inverse-literacy weighting so less-developed villages get more.
         Then enforce the rural-minimum constraint.
         """
         pmap = context.panchayat_map
         budget = float(context.budget.available)
 
-        # Inverse-literacy weighting
+        # Try loading ML equity model
+        ml_model = None
+        try:
+            from backend.ml.model_registry import ModelRegistry
+            ml_model = ModelRegistry.get_instance().equity_model
+        except Exception:
+            pass
+
+        # Compute equity-need weights per panchayat
         raw: Dict[str, float] = {}
         for req in context.requests:
             p = pmap[req.panchayat_id]
-            # Lower literacy → higher weight (capped at 1.0 so zero literacy
-            # doesn't blow up)
+            # Rule-based: inverse-literacy weighting
             inv_lit = max(1.0, 100.0 - p.demographics.literacy_rate)
-            raw[req.panchayat_id] = inv_lit
+
+            # ML enhancement: get deprivation score
+            if ml_model is not None:
+                try:
+                    from backend.ml.equity_scorer import predict_equity
+                    features = self._extract_equity_features(p)
+                    ml_score = predict_equity(ml_model, features)
+                    # Blend: 60% rule-based + 40% ML deprivation score
+                    raw[req.panchayat_id] = inv_lit * 0.6 + ml_score * 0.4
+                except Exception:
+                    raw[req.panchayat_id] = inv_lit
+            else:
+                raw[req.panchayat_id] = inv_lit
 
         total_weight = sum(raw.values()) or 1.0
         allocations: Dict[str, Decimal] = {
@@ -192,3 +211,28 @@ class EquityAgent(Agent):
             result[pid] = Decimal(str(round(float(allocations[pid]) + boost, 2)))
 
         return result
+
+    @staticmethod
+    def _extract_equity_features(p: Panchayat) -> Dict[str, float]:
+        """Build feature dict for the equity ML model from Panchayat data."""
+        literacy = p.demographics.literacy_rate
+        pop = float(p.population)
+        sc_st_pct = (
+            (p.demographics.sc_population + p.demographics.st_population)
+            / max(pop, 1) * 100
+        )
+        return {
+            "equity_sc_st_pct": sc_st_pct,
+            "equity_literacy_gap": 100.0 - literacy,
+            "equity_rural_pct": 80.0 if p.rural_classification else 20.0,
+            "equity_digital_gap": 80.0,  # default estimate
+            "equity_mpi_score": 5.0,
+            "impact_literacy_rate": literacy,
+            "impact_electrification_rate": 70.0,
+            "impact_gdp_per_capita": 0.0,
+            "urgency_unemployment_rate": 5.0,
+            "urgency_non_worker_ratio": 0.45,
+            "community_female_ratio": 0.49,
+            "community_population": pop,
+            "budget_main_worker_ratio": 0.6,
+        }

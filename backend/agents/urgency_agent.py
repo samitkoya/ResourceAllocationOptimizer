@@ -49,14 +49,40 @@ class UrgencyAgent(Agent):
     def propose(self, context: AllocationContext) -> Proposal:
         """
         Allocate proportionally to urgency score.
+        Uses ML model predictions blended with rule-based scoring.
         """
         budget = float(context.budget.available)
+        pmap = context.panchayat_map
+
+        # Try loading ML urgency model
+        ml_model = None
+        try:
+            from backend.ml.model_registry import ModelRegistry
+            ml_model = ModelRegistry.get_instance().urgency_model
+        except Exception:
+            pass
 
         scores: Dict[str, float] = {}
         for req in context.requests:
+            # Rule-based score (always computed)
             base = _URGENCY_SCORE.get(req.urgency_level, 30.0)
             keyword_boost = self._keyword_boost(req.purpose)
-            scores[req.panchayat_id] = min(100.0, base + keyword_boost)
+            rule_score = min(100.0, base + keyword_boost)
+
+            # ML enhancement
+            if ml_model is not None:
+                try:
+                    from backend.ml.urgency_model import predict_urgency
+                    p = pmap.get(req.panchayat_id)
+                    features = self._extract_urgency_features(p)
+                    ml_result = predict_urgency(ml_model, features)
+                    ml_score = ml_result["level"] * 30.0 + 10.0  # map 0-3 to 10-100
+                    # Blend: 60% rule-based + 40% ML
+                    scores[req.panchayat_id] = min(100.0, rule_score * 0.6 + ml_score * 0.4)
+                except Exception:
+                    scores[req.panchayat_id] = rule_score
+            else:
+                scores[req.panchayat_id] = rule_score
 
         total_score = sum(scores.values()) or 1.0
         allocations: Dict[str, Decimal] = {
@@ -149,3 +175,38 @@ class UrgencyAgent(Agent):
         words = set(text.lower().split())
         matches = words & _EMERGENCY_KEYWORDS
         return min(20.0, len(matches) * 10.0)
+
+    @staticmethod
+    def _extract_urgency_features(p) -> Dict[str, float]:
+        """Build feature dict for the urgency ML model from Panchayat data."""
+        if p is None:
+            return {f: 0.0 for f in [
+                "urgency_unemployment_rate", "urgency_non_worker_ratio",
+                "urgency_health_phcs", "urgency_health_chcs", "urgency_doctors",
+                "urgency_mpi_intensity", "urgency_rural_literacy_gap",
+                "equity_literacy_gap", "equity_sc_st_pct", "equity_rural_pct",
+                "equity_digital_gap", "impact_electrification_rate",
+                "budget_active_worker_ratio", "community_population",
+            ]}
+        literacy = p.demographics.literacy_rate
+        pop = float(p.population)
+        sc_st_pct = (
+            (p.demographics.sc_population + p.demographics.st_population)
+            / max(pop, 1) * 100
+        )
+        return {
+            "urgency_unemployment_rate": 5.0,  # default
+            "urgency_non_worker_ratio": 0.45,
+            "urgency_health_phcs": 0.0,
+            "urgency_health_chcs": 0.0,
+            "urgency_doctors": 0.0,
+            "urgency_mpi_intensity": 5.0,
+            "urgency_rural_literacy_gap": 100.0 - literacy if p.rural_classification else 30.0,
+            "equity_literacy_gap": 100.0 - literacy,
+            "equity_sc_st_pct": sc_st_pct,
+            "equity_rural_pct": 80.0 if p.rural_classification else 20.0,
+            "equity_digital_gap": 80.0,
+            "impact_electrification_rate": 70.0,
+            "budget_active_worker_ratio": p.utilization_rate,
+            "community_population": pop,
+        }

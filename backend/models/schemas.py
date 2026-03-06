@@ -183,6 +183,7 @@ class Explanation(BaseModel):
     visualizations: List[str] = Field(default_factory=list)
     agent_contributions: Dict[str, float] = Field(default_factory=dict)
     binding_constraints: List[str] = Field(default_factory=list)
+    structured_data: Dict = Field(default_factory=dict)
 
 
 class BiasMetrics(BaseModel):
@@ -191,6 +192,8 @@ class BiasMetrics(BaseModel):
     equal_opportunity_difference: float = Field(ge=-1.0, le=1.0)
     disparate_impact_ratio: float = Field(ge=0.0)
     rural_allocation_percentage: float = Field(ge=0.0, le=100.0)
+    sc_st_allocation_ratio: float = Field(default=0.0, ge=0.0)
+    bpl_allocation_ratio: float = Field(default=0.0, ge=0.0)
     gini_coefficient: float = Field(ge=0.0, le=1.0)
     flagged: bool = False
 

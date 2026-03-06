@@ -115,6 +115,9 @@ class ExplainabilityEngine:
                     reason_parts.append("low literacy area (high development potential)")
                 if p.rural_classification:
                     reason_parts.append("rural community")
+                sc_st_pct = (p.demographics.sc_population + p.demographics.st_population) / max(p.population, 1)
+                if sc_st_pct > 0.3:
+                    reason_parts.append("prioritized for SC/ST equity")
 
             reasons = "; ".join(reason_parts) if reason_parts else "standard allocation"
             lines.append(
@@ -156,12 +159,37 @@ class ExplainabilityEngine:
         if language == "hi":
             full_text = self._translate_to_hindi(full_text)
 
+        # Structured data for frontend visualization
+        structured_data = {
+            "budget_utilization": {
+                "total_budget": budget,
+                "allocated": total_alloc,
+                "percentage": total_alloc / budget * 100 if budget > 0 else 0
+            },
+            "scores": {
+                "impact": solution.impact_score,
+                "equity": solution.equity_score,
+                "efficiency": solution.efficiency_score,
+            },
+            "allocations_by_panchayat": [
+                {
+                    "panchayat_id": pid,
+                    "name": pmap.get(pid).name if pmap.get(pid) else pid,
+                    "amount": float(amt),
+                    "percentage": float(amt) / total_alloc * 100 if total_alloc > 0 else 0
+                }
+                for pid, amt in solution.allocations.items()
+            ],
+            "agent_contributions": agent_contributions
+        }
+
         return Explanation(
             solution_id=solution.solution_id,
             language=language,
             text=full_text,
             agent_contributions=agent_contributions,
             binding_constraints=solution.constraints_satisfied,
+            structured_data=structured_data
         )
 
     def counterfactual(
@@ -214,6 +242,7 @@ class ExplainabilityEngine:
             "rural community": "ग्रामीण समुदाय",
             "low literacy area": "कम साक्षरता क्षेत्र",
             "high development potential": "उच्च विकास संभावना",
+            "prioritized for SC/ST equity": "अनुसूचित जाति/जनजाति समानता के लिए प्राथमिकता दी गई",
         }
         for en, hi in replacements.items():
             text = text.replace(en, hi)

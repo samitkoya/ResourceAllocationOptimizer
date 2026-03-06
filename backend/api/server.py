@@ -48,8 +48,10 @@ AWS Implementation:
 
 from typing import Dict
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.orm import Session
+import uuid
 
 from backend.agents.equity_agent import EquityAgent
 from backend.agents.budget_agent import BudgetAgent
@@ -57,6 +59,7 @@ from backend.agents.impact_agent import ImpactAgent
 from backend.agents.urgency_agent import UrgencyAgent
 from backend.agents.community_agent import CommunityAgent
 from backend.bias.detector import BiasDetector
+from backend.db.database import get_db, AllocationModel, BiasAuditLogModel, ExplanationModel
 from backend.explainability.engine import ExplainabilityEngine
 from backend.models.schemas import (
     AllocationContext,
@@ -87,14 +90,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# ── In-memory store (prototype) ─────────────
-_solutions_store: Dict[str, dict] = {}
-
 # ── Pre-load demo data ──────────────────────
 _PANCHAYATS = get_panchayats()
 _REQUESTS = get_requests()
 _PANCHAYAT_MAP = {p.panchayat_id: p for p in _PANCHAYATS}
-
 
 # ── Endpoints ───────────────────────────────
 
@@ -117,7 +116,7 @@ def list_requests():
 
 
 @app.post("/allocate", response_model=AllocationPipelineResponse)
-def run_allocation_pipeline(req: AllocationPipelineRequest):
+def run_allocation_pipeline(req: AllocationPipelineRequest, db: Session = Depends(get_db)):
     """
     Run the full allocation pipeline:
       1. Gather panchayat data & requests
@@ -195,9 +194,41 @@ def run_allocation_pipeline(req: AllocationPipelineRequest):
     # Run on the top-ranked solution
     bias_metrics = detector.detect(solutions[0], context)
 
-    # ── Store results ──
+    # ── Store results to DB ──
     for sol in solutions:
-        _solutions_store[sol.solution_id] = sol.model_dump()
+        for pid, amt in sol.allocations.items():
+            db_alloc = AllocationModel(
+                allocation_id=str(uuid.uuid4()),
+                panchayat_id=pid,
+                amount_allocated=amt,
+                solution_id=sol.solution_id,
+            )
+            db.add(db_alloc)
+
+    # Save top explanation
+    db_exp = ExplanationModel(
+        explanation_id=str(uuid.uuid4()),
+        solution_id=solutions[0].solution_id,
+        language="en",
+        text=explanations[0].text
+    )
+    db.add(db_exp)
+
+    # Save bias log
+    db_bias = BiasAuditLogModel(
+        audit_id=str(uuid.uuid4()),
+        solution_id=solutions[0].solution_id,
+        demographic_parity_difference=bias_metrics.demographic_parity_difference,
+        equal_opportunity_difference=bias_metrics.equal_opportunity_difference,
+        disparate_impact_ratio=bias_metrics.disparate_impact_ratio,
+        rural_allocation_percentage=bias_metrics.rural_allocation_percentage,
+        sc_st_allocation_ratio=bias_metrics.sc_st_allocation_ratio,
+        bpl_allocation_ratio=bias_metrics.bpl_allocation_ratio,
+        gini_coefficient=bias_metrics.gini_coefficient,
+        flagged=bias_metrics.flagged
+    )
+    db.add(db_bias)
+    db.commit()
 
     return AllocationPipelineResponse(
         solutions=solutions,
@@ -208,9 +239,45 @@ def run_allocation_pipeline(req: AllocationPipelineRequest):
     )
 
 
+@app.get("/solutions")
+def list_solutions(db: Session = Depends(get_db)):
+    """List all historically generated solutions."""
+    allocs = db.query(AllocationModel).all()
+    # Group by solution_id
+    res = {}
+    for a in allocs:
+        if a.solution_id not in res:
+            res[a.solution_id] = {"solution_id": a.solution_id, "allocations": {}, "approval_date": a.approval_date}
+        res[a.solution_id]["allocations"][a.panchayat_id] = a.amount_allocated
+    
+    return [v for v in res.values()]
+
+
 @app.get("/solutions/{solution_id}")
-def get_solution(solution_id: str):
-    """Retrieve a previously computed solution."""
-    if solution_id not in _solutions_store:
+def get_solution(solution_id: str, db: Session = Depends(get_db)):
+    """Retrieve a previously computed solution from DB."""
+    allocs = db.query(AllocationModel).filter(AllocationModel.solution_id == solution_id).all()
+    if not allocs:
         raise HTTPException(status_code=404, detail="Solution not found.")
-    return _solutions_store[solution_id]
+    
+    return {
+        "solution_id": solution_id,
+        "allocations": {a.panchayat_id: a.amount_allocated for a in allocs},
+        "approval_date": allocs[0].approval_date
+    }
+
+
+@app.get("/bias/{solution_id}")
+def get_bias_report(solution_id: str, db: Session = Depends(get_db)):
+    log = db.query(BiasAuditLogModel).filter(BiasAuditLogModel.solution_id == solution_id).first()
+    if not log:
+        raise HTTPException(status_code=404, detail="Bias report not found.")
+    return log
+
+
+@app.get("/explain/{solution_id}")
+def get_explanation(solution_id: str, db: Session = Depends(get_db)):
+    exp = db.query(ExplanationModel).filter(ExplanationModel.solution_id == solution_id).first()
+    if not exp:
+        raise HTTPException(status_code=404, detail="Explanation not found.")
+    return exp

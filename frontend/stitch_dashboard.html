@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>AI Resource Allocation Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "primary": "#14b8a6",
+              "background-light": "#f6f8f8",
+              "background-dark": "#0f172a",
+              "surface-dark": "#1e293b",
+            },
+            fontFamily: {
+              "display": ["Public Sans", "sans-serif"]
+            },
+            borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+</head>
+<body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 font-display min-h-screen">
+<div class="flex h-screen overflow-hidden">
+<!-- Sidebar -->
+<aside class="w-64 flex-shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-surface-dark flex flex-col justify-between">
+<div class="p-4 flex flex-col gap-6 h-full">
+<!-- Logo -->
+<div class="flex items-center gap-3">
+<div class="bg-primary/20 text-primary p-2 rounded-lg">
+<span class="material-symbols-outlined text-2xl">account_tree</span>
+</div>
+<div class="flex flex-col">
+<h1 class="text-slate-900 dark:text-white font-bold leading-tight">AI Allocator</h1>
+<p class="text-slate-500 dark:text-slate-400 text-xs">Govt Dashboard</p>
+</div>
+</div>
+<!-- Navigation -->
+<nav class="flex flex-col gap-2 mt-4 flex-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-primary/10 text-primary font-medium transition-colors" href="#">
+<span class="material-symbols-outlined">home</span>
+<span>Home</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" href="#">
+<span class="material-symbols-outlined">pie_chart</span>
+<span>Allocate</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" href="#">
+<span class="material-symbols-outlined">handshake</span>
+<span>Negotiate</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" href="#">
+<span class="material-symbols-outlined">check_circle</span>
+<span>Results</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" href="#">
+<span class="material-symbols-outlined">info</span>
+<span>Explain</span>
+</a>
+</nav>
+</div>
+<!-- User Profile -->
+<div class="p-4 border-t border-slate-200 dark:border-slate-800">
+<div class="flex items-center gap-3">
+<img alt="User Profile" class="w-10 h-10 rounded-full object-cover border border-slate-200 dark:border-slate-700" data-alt="Official User Profile Picture" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDpTCHwbNPuuVPBu3QpaVBTPE5EDj9Of-HJFVKdE-lzpxyUjPlbHiBIpzlfllSyu1WYQ0Z-Ooa_-bhmUH_pPibXDIl8lc5HCsnkxxKbFUTAvucsKyzAmzJn78Y9hP4cGdfiGIJzbXDeKCajEfW4bKpD6yVHFF3_YIfo_MiqH-oKTQBVgi78fAL-Kjv5nKTAeS3nBJJHkHIjHJ02Qn6sMfqFWhonyJwgVOe-RE5SVrJXwFgGSdyq7pAqEM3KPv1t__w45oR5tuBjhqA"/>
+<div>
+<p class="text-sm font-medium text-slate-900 dark:text-white">Admin User</p>
+<p class="text-xs text-slate-500 dark:text-slate-400">Panchayat Dept.</p>
+</div>
+</div>
+</div>
+</aside>
+<!-- Main Content -->
+<main class="flex-1 flex flex-col h-full overflow-y-auto">
+<!-- Header -->
+<header class="flex items-center justify-between px-8 py-5 border-b border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-surface-dark/50 backdrop-blur-sm sticky top-0 z-10">
+<h2 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">AI Resource Allocation</h2>
+<div class="flex items-center gap-6">
+<!-- Search -->
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">search</span>
+<input class="pl-10 pr-4 py-2 bg-slate-100 dark:bg-slate-800 border-none rounded-lg text-sm text-slate-900 dark:text-white placeholder-slate-500 dark:placeholder-slate-400 focus:ring-2 focus:ring-primary/50 w-64 transition-shadow" placeholder="Search districts, villages..." type="text"/>
+</div>
+<!-- Actions -->
+<button class="text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition-colors relative">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-0 right-0 w-2 h-2 bg-primary rounded-full"></span>
+</button>
+<button class="bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm shadow-primary/20">
+                        Export Report
+                    </button>
+</div>
+</header>
+<!-- Dashboard Content -->
+<div class="p-8 flex flex-col gap-8 max-w-[1400px] mx-auto w-full">
+<!-- Stat Cards -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+<div class="bg-white dark:bg-surface-dark p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm relative overflow-hidden group hover:border-primary/30 transition-colors">
+<div class="absolute -right-4 -top-4 w-24 h-24 bg-primary/5 rounded-full blur-2xl group-hover:bg-primary/10 transition-colors"></div>
+<div class="flex items-center justify-between mb-4">
+<p class="text-slate-500 dark:text-slate-400 text-sm font-medium">Total Budget</p>
+<span class="material-symbols-outlined text-primary bg-primary/10 p-1.5 rounded-lg text-xl">account_balance_wallet</span>
+</div>
+<p class="text-slate-900 dark:text-white text-3xl font-bold tracking-tight">₹30,00,000</p>
+<p class="text-xs text-emerald-500 mt-2 flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">trending_up</span>
+<span>+12% vs last FY</span>
+</p>
+</div>
+<div class="bg-white dark:bg-surface-dark p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm relative overflow-hidden group hover:border-primary/30 transition-colors">
+<div class="absolute -right-4 -top-4 w-24 h-24 bg-blue-500/5 rounded-full blur-2xl group-hover:bg-blue-500/10 transition-colors"></div>
+<div class="flex items-center justify-between mb-4">
+<p class="text-slate-500 dark:text-slate-400 text-sm font-medium">Active Requests</p>
+<span class="material-symbols-outlined text-blue-500 bg-blue-500/10 p-1.5 rounded-lg text-xl">assignment</span>
+</div>
+<p class="text-slate-900 dark:text-white text-3xl font-bold tracking-tight">10</p>
+<p class="text-xs text-slate-500 dark:text-slate-400 mt-2 flex items-center gap-1">
+<span>Across 4 districts</span>
+</p>
+</div>
+<div class="bg-white dark:bg-surface-dark p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm relative overflow-hidden group hover:border-primary/30 transition-colors">
+<div class="absolute -right-4 -top-4 w-24 h-24 bg-purple-500/5 rounded-full blur-2xl group-hover:bg-purple-500/10 transition-colors"></div>
+<div class="flex items-center justify-between mb-4">
+<p class="text-slate-500 dark:text-slate-400 text-sm font-medium">Model Status</p>
+<span class="material-symbols-outlined text-purple-500 bg-purple-500/10 p-1.5 rounded-lg text-xl">memory</span>
+</div>
+<p class="text-slate-900 dark:text-white text-3xl font-bold tracking-tight">3/3 Loaded</p>
+<p class="text-xs text-emerald-500 mt-2 flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+<span>All agents active</span>
+</p>
+</div>
+<div class="bg-white dark:bg-surface-dark p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm relative overflow-hidden group hover:border-primary/30 transition-colors">
+<div class="absolute -right-4 -top-4 w-24 h-24 bg-amber-500/5 rounded-full blur-2xl group-hover:bg-amber-500/10 transition-colors"></div>
+<div class="flex items-center justify-between mb-4">
+<p class="text-slate-500 dark:text-slate-400 text-sm font-medium">Equity Score</p>
+<span class="material-symbols-outlined text-amber-500 bg-amber-500/10 p-1.5 rounded-lg text-xl">balance</span>
+</div>
+<div class="flex items-end gap-2">
+<p class="text-slate-900 dark:text-white text-3xl font-bold tracking-tight">87.2</p>
+<p class="text-slate-500 dark:text-slate-400 text-sm mb-1">/100</p>
+</div>
+<div class="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-1.5 mt-3">
+<div class="bg-amber-500 h-1.5 rounded-full" style="width: 87.2%"></div>
+</div>
+</div>
+</div>
+<!-- Middle Section: Charts -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+<!-- Bar Chart: Allocation -->
+<div class="bg-white dark:bg-surface-dark p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm lg:col-span-2 flex flex-col">
+<div class="flex items-center justify-between mb-6">
+<h3 class="text-lg font-semibold text-slate-900 dark:text-white">Allocation per Panchayat</h3>
+<button class="text-slate-500 hover:text-primary transition-colors">
+<span class="material-symbols-outlined">more_horiz</span>
+</button>
+</div>
+<div class="flex-1 flex items-end gap-4 min-h-[250px] relative pt-6">
+<!-- Y-axis lines -->
+<div class="absolute inset-0 flex flex-col justify-between pointer-events-none pb-8 text-xs text-slate-400">
+<div class="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800/50 w-full h-0"><span class="-translate-y-1/2 bg-white dark:bg-surface-dark pr-2">100k</span></div>
+<div class="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800/50 w-full h-0"><span class="-translate-y-1/2 bg-white dark:bg-surface-dark pr-2">75k</span></div>
+<div class="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800/50 w-full h-0"><span class="-translate-y-1/2 bg-white dark:bg-surface-dark pr-2">50k</span></div>
+<div class="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800/50 w-full h-0"><span class="-translate-y-1/2 bg-white dark:bg-surface-dark pr-2">25k</span></div>
+<div class="flex items-center gap-2 border-b border-slate-700 w-full h-0"><span class="-translate-y-1/2 bg-white dark:bg-surface-dark pr-2">0</span></div>
+</div>
+<!-- Bars -->
+<div class="relative flex-1 flex flex-col items-center justify-end z-10 group">
+<div class="w-full bg-primary/20 hover:bg-primary/40 rounded-t-sm transition-all duration-300 relative" style="height: 60%;">
+<div class="absolute -top-8 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity">60k</div>
+</div>
+<span class="text-xs text-slate-500 mt-3 truncate max-w-full" title="Village 1">V1</span>
+</div>
+<div class="relative flex-1 flex flex-col items-center justify-end z-10 group">
+<div class="w-full bg-primary/80 hover:bg-primary rounded-t-sm transition-all duration-300 relative" style="height: 85%;">
+<div class="absolute -top-8 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity">85k</div>
+</div>
+<span class="text-xs text-slate-500 mt-3 truncate max-w-full" title="Village 2">V2</span>
+</div>
+<div class="relative flex-1 flex flex-col items-center justify-end z-10 group">
+<div class="w-full bg-primary/40 hover:bg-primary/60 rounded-t-sm transition-all duration-300 relative" style="height: 45%;"></div>
+<span class="text-xs text-slate-500 mt-3 truncate max-w-full" title="Village 3">V3</span>
+</div>
+<div class="relative flex-1 flex flex-col items-center justify-end z-10 group">
+<div class="w-full bg-primary/60 hover:bg-primary/80 rounded-t-sm transition-all duration-300 relative" style="height: 70%;"></div>
+<span class="text-xs text-slate-500 mt-3 truncate max-w-full" title="Village 4">V4</span>
+</div>
+<div class="relative flex-1 flex flex-col items-center justify-end z-10 group">
+<div class="w-full bg-primary/90 hover:bg-primary rounded-t-sm transition-all duration-300 relative" style="height: 95%;"></div>
+<span class="text-xs text-slate-500 mt-3 truncate max-w-full" title="Village 5">V5</span>
+</div>
+<div class="relative flex-1 flex flex-col items-center justify-end z-10 group">
+<div class="w-full bg-primary/30 hover:bg-primary/50 rounded-t-sm transition-all duration-300 relative" style="height: 35%;"></div>
+<span class="text-xs text-slate-500 mt-3 truncate max-w-full" title="Village 6">V6</span>
+</div>
+<div class="relative flex-1 flex flex-col items-center justify-end z-10 group">
+<div class="w-full bg-primary/70 hover:bg-primary/90 rounded-t-sm transition-all duration-300 relative" style="height: 75%;"></div>
+<span class="text-xs text-slate-500 mt-3 truncate max-w-full" title="Village 7">V7</span>
+</div>
+<div class="relative flex-1 flex flex-col items-center justify-end z-10 group">
+<div class="w-full bg-primary/50 hover:bg-primary/70 rounded-t-sm transition-all duration-300 relative" style="height: 55%;"></div>
+<span class="text-xs text-slate-500 mt-3 truncate max-w-full" title="Village 8">V8</span>
+</div>
+<div class="relative flex-1 flex flex-col items-center justify-end z-10 group">
+<div class="w-full bg-primary/20 hover:bg-primary/40 rounded-t-sm transition-all duration-300 relative" style="height: 25%;"></div>
+<span class="text-xs text-slate-500 mt-3 truncate max-w-full" title="Village 9">V9</span>
+</div>
+<div class="relative flex-1 flex flex-col items-center justify-end z-10 group">
+<div class="w-full bg-primary/80 hover:bg-primary rounded-t-sm transition-all duration-300 relative" style="height: 80%;"></div>
+<span class="text-xs text-slate-500 mt-3 truncate max-w-full" title="Village 10">V10</span>
+</div>
+</div>
+</div>
+<!-- Radar Chart placeholder (CSS based representation) -->
+<div class="bg-white dark:bg-surface-dark p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col">
+<div class="flex items-center justify-between mb-4">
+<h3 class="text-lg font-semibold text-slate-900 dark:text-white">KPI Overview</h3>
+<button class="text-slate-500 hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-sm">open_in_full</span>
+</button>
+</div>
+<div class="flex-1 relative flex items-center justify-center min-h-[250px]">
+<!-- Mock Radar Chart using CSS polygons -->
+<div class="relative w-48 h-48">
+<!-- Background grid -->
+<div class="absolute inset-0 border border-slate-200 dark:border-slate-700 rounded-full opacity-50"></div>
+<div class="absolute inset-4 border border-slate-200 dark:border-slate-700 rounded-full opacity-50"></div>
+<div class="absolute inset-8 border border-slate-200 dark:border-slate-700 rounded-full opacity-50"></div>
+<!-- Axes -->
+<div class="absolute inset-0 flex items-center justify-center"><div class="w-full h-[1px] bg-slate-200 dark:bg-slate-700"></div></div>
+<div class="absolute inset-0 flex items-center justify-center rotate-72"><div class="w-full h-[1px] bg-slate-200 dark:bg-slate-700"></div></div>
+<div class="absolute inset-0 flex items-center justify-center -rotate-72"><div class="w-full h-[1px] bg-slate-200 dark:bg-slate-700"></div></div>
+<!-- Data Polygon (approximation) -->
+<svg class="absolute inset-0 w-full h-full overflow-visible" viewbox="0 0 100 100">
+<polygon class="text-primary/20" fill="currentColor" points="50,10 85,35 75,85 25,80 15,35" stroke="currentColor" stroke-width="2" style="color: #14b8a6;"></polygon>
+<!-- Points -->
+<circle cx="50" cy="10" fill="#14b8a6" r="3"></circle>
+<circle cx="85" cy="35" fill="#14b8a6" r="3"></circle>
+<circle cx="75" cy="85" fill="#14b8a6" r="3"></circle>
+<circle cx="25" cy="80" fill="#14b8a6" r="3"></circle>
+<circle cx="15" cy="35" fill="#14b8a6" r="3"></circle>
+</svg>
+<!-- Labels -->
+<span class="absolute -top-6 left-1/2 -translate-x-1/2 text-xs font-medium text-slate-600 dark:text-slate-300">Impact</span>
+<span class="absolute top-[25%] -right-10 text-xs font-medium text-slate-600 dark:text-slate-300">Equity</span>
+<span class="absolute bottom-0 -right-6 text-xs font-medium text-slate-600 dark:text-slate-300">Efficiency</span>
+<span class="absolute bottom-0 -left-6 text-xs font-medium text-slate-600 dark:text-slate-300">Budget</span>
+<span class="absolute top-[25%] -left-12 text-xs font-medium text-slate-600 dark:text-slate-300">Community</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Bottom Panel: Agent Negotiation -->
+<div class="bg-white dark:bg-surface-dark rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col">
+<div class="p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+<div>
+<h3 class="text-lg font-semibold text-slate-900 dark:text-white">Agent Negotiation Panel</h3>
+<p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Real-time consensus building across optimization parameters</p>
+</div>
+<div class="flex items-center gap-2">
+<span class="relative flex h-3 w-3">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+<span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+</span>
+<span class="text-sm font-medium text-emerald-500">Live Optimization</span>
+</div>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-4 gap-0">
+<!-- Agents List -->
+<div class="lg:col-span-1 border-r border-slate-200 dark:border-slate-800 p-4 flex flex-col gap-4">
+<h4 class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">Active Agents</h4>
+<!-- Agent 1 -->
+<div class="flex items-center gap-4 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50">
+<div class="relative w-10 h-10 flex items-center justify-center rounded-full bg-amber-500/10 text-amber-500">
+<span class="material-symbols-outlined text-sm z-10">balance</span>
+<svg class="absolute inset-0 w-full h-full -rotate-90" viewbox="0 0 36 36">
+<path class="text-amber-500" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-dasharray="85, 100" stroke-width="2"></path>
+</svg>
+</div>
+<div class="flex-1">
+<div class="flex items-center justify-between">
+<span class="text-sm font-medium text-slate-900 dark:text-white">Equity</span>
+<span class="text-xs font-bold text-slate-700 dark:text-slate-300">85%</span>
+</div>
+<p class="text-[10px] text-slate-500">Influence Weight</p>
+</div>
+</div>
+<!-- Agent 2 -->
+<div class="flex items-center gap-4 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50">
+<div class="relative w-10 h-10 flex items-center justify-center rounded-full bg-blue-500/10 text-blue-500">
+<span class="material-symbols-outlined text-sm z-10">savings</span>
+<svg class="absolute inset-0 w-full h-full -rotate-90" viewbox="0 0 36 36">
+<path class="text-blue-500" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-dasharray="60, 100" stroke-width="2"></path>
+</svg>
+</div>
+<div class="flex-1">
+<div class="flex items-center justify-between">
+<span class="text-sm font-medium text-slate-900 dark:text-white">Budget</span>
+<span class="text-xs font-bold text-slate-700 dark:text-slate-300">60%</span>
+</div>
+<p class="text-[10px] text-slate-500">Influence Weight</p>
+</div>
+</div>
+<!-- Agent 3 -->
+<div class="flex items-center gap-4 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50">
+<div class="relative w-10 h-10 flex items-center justify-center rounded-full bg-primary/10 text-primary">
+<span class="material-symbols-outlined text-sm z-10">bolt</span>
+<svg class="absolute inset-0 w-full h-full -rotate-90" viewbox="0 0 36 36">
+<path class="text-primary" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-dasharray="75, 100" stroke-width="2"></path>
+</svg>
+</div>
+<div class="flex-1">
+<div class="flex items-center justify-between">
+<span class="text-sm font-medium text-slate-900 dark:text-white">Impact</span>
+<span class="text-xs font-bold text-slate-700 dark:text-slate-300">75%</span>
+</div>
+<p class="text-[10px] text-slate-500">Influence Weight</p>
+</div>
+</div>
+<!-- Agent 4 -->
+<div class="flex items-center gap-4 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50">
+<div class="relative w-10 h-10 flex items-center justify-center rounded-full bg-rose-500/10 text-rose-500">
+<span class="material-symbols-outlined text-sm z-10">warning</span>
+<svg class="absolute inset-0 w-full h-full -rotate-90" viewbox="0 0 36 36">
+<path class="text-rose-500" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-dasharray="90, 100" stroke-width="2"></path>
+</svg>
+</div>
+<div class="flex-1">
+<div class="flex items-center justify-between">
+<span class="text-sm font-medium text-slate-900 dark:text-white">Urgency</span>
+<span class="text-xs font-bold text-slate-700 dark:text-slate-300">90%</span>
+</div>
+<p class="text-[10px] text-slate-500">Influence Weight</p>
+</div>
+</div>
+</div>
+<!-- Convergence Timeline -->
+<div class="lg:col-span-3 p-6 flex flex-col">
+<div class="flex items-center justify-between mb-6">
+<h4 class="text-sm font-semibold text-slate-900 dark:text-white">Convergence Timeline</h4>
+<div class="flex items-center gap-4 text-xs">
+<div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-primary"></span><span class="text-slate-500">Consensus Path</span></div>
+<div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full border border-slate-400"></span><span class="text-slate-500">Iterations</span></div>
+</div>
+</div>
+<div class="flex-1 relative min-h-[200px] flex items-end pt-4 pb-6">
+<!-- Smooth Line Graph SVG -->
+<svg class="absolute inset-0 w-full h-full preserve-3d" preserveaspectratio="none" viewbox="0 0 100 100">
+<!-- Grid lines -->
+<line class="text-slate-200 dark:text-slate-800" stroke="currentColor" stroke-width="0.5" x1="0" x2="100" y1="20" y2="20"></line>
+<line class="text-slate-200 dark:text-slate-800" stroke="currentColor" stroke-width="0.5" x1="0" x2="100" y1="40" y2="40"></line>
+<line class="text-slate-200 dark:text-slate-800" stroke="currentColor" stroke-width="0.5" x1="0" x2="100" y1="60" y2="60"></line>
+<line class="text-slate-200 dark:text-slate-800" stroke="currentColor" stroke-width="0.5" x1="0" x2="100" y1="80" y2="80"></line>
+<!-- Gradient fill under line -->
+<defs>
+<lineargradient id="lineGrad" x1="0%" x2="0%" y1="0%" y2="100%">
+<stop offset="0%" stop-color="#14b8a6" stop-opacity="0.3"></stop>
+<stop offset="100%" stop-color="#14b8a6" stop-opacity="0"></stop>
+</lineargradient>
+</defs>
+<!-- The path representing convergence: starts chaotic, ends stable -->
+<path d="M0,80 C10,75 15,20 25,30 C35,40 40,85 50,60 C60,35 65,45 75,45 C85,45 90,45 100,45" fill="none" stroke="#14b8a6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+<path d="M0,80 C10,75 15,20 25,30 C35,40 40,85 50,60 C60,35 65,45 75,45 C85,45 90,45 100,45 L100,100 L0,100 Z" fill="url(#lineGrad)"></path>
+<!-- Iteration markers -->
+<circle class="text-slate-900 dark:text-white" cx="25" cy="30" fill="currentColor" r="1.5"></circle>
+<circle class="text-slate-900 dark:text-white" cx="50" cy="60" fill="currentColor" r="1.5"></circle>
+<circle cx="75" cy="45" fill="#14b8a6" r="1.5"></circle>
+<circle cx="100" cy="45" fill="#14b8a6" r="2"></circle>
+</svg>
+<!-- X-axis labels -->
+<div class="absolute bottom-0 w-full flex justify-between text-xs text-slate-500 font-medium px-2">
+<span>T1</span>
+<span>T2</span>
+<span>T3</span>
+<span>T4</span>
+<span>T5</span>
+<span>T6</span>
+<span class="text-primary font-bold">Stable</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>
