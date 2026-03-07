@@ -63,8 +63,7 @@ The premium user interface, built with React and TypeScript.
 
 - **`requirements.txt`**: Python libraries needed.
 - **`start.bat` / `stop.bat`**: Windows shortcuts to launch the entire stack.
-- [**AWS Deployment Guide**](file:///c:/Users/Samit%20Reddy/Documents/GitHub/ResourceAllocationOptimizer/AWS_STEP_BY_STEP.md)
-- [**How to Run Locally**](file:///c:/Users/Samit%20Reddy/Documents/GitHub/ResourceAllocationOptimizer/how_to_run.md)
+- [**AWS Deployment Guide**](/AWS_STEP_BY_STEP.md)
+- [**How to Run Locally**](/how_to_run.md)
 
 ---
-*Last Updated: 2026-03-08 02:24:51 IST (GMT+5:30)*
