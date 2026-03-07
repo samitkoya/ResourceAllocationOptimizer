@@ -108,6 +108,7 @@ class AllocationRequest(BaseModel):
     purpose: str
     category: AllocationCategory = AllocationCategory.OTHER
     urgency_level: UrgencyLevel = UrgencyLevel.MEDIUM
+    is_emergency: bool = False
     supporting_documents: List[str] = Field(default_factory=list)
     status: RequestStatus = RequestStatus.PENDING
 
@@ -218,9 +219,10 @@ class AllocationPipelineRequest(BaseModel):
     """Top-level request sent to POST /allocate."""
     panchayat_ids: List[str]
     budget: Budget
-    alpha: float = Field(default=0.40, ge=0.0, le=1.0, description="Impact weight")
-    beta: float = Field(default=0.35, ge=0.0, le=1.0, description="Equity weight")
-    gamma: float = Field(default=0.25, ge=0.0, le=1.0, description="Efficiency weight")
+    alpha: float = Field(default=0.30, ge=0.0, le=1.0, description="Impact weight")
+    beta: float = Field(default=0.25, ge=0.0, le=1.0, description="Equity weight")
+    gamma: float = Field(default=0.20, ge=0.0, le=1.0, description="Efficiency weight")
+    delta: float = Field(default=0.25, ge=0.0, le=1.0, description="Urgency weight")
     max_negotiation_rounds: int = Field(default=10, ge=1, le=100)
 
 
@@ -231,4 +233,9 @@ class AllocationPipelineResponse(BaseModel):
     bias_metrics: BiasMetrics
     agent_rationales: Dict[str, str] = Field(default_factory=dict)
     negotiation_rounds: int
-    converged: bool
+
+class ApprovalRequest(BaseModel):
+    """Payload for /approve-funds."""
+    request_id: str
+    solution_id: str = "OFFICIAL"
+    amount: float

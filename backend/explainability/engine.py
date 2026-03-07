@@ -166,6 +166,22 @@ class ExplainabilityEngine:
 
         full_text = summary + contrib_text + constraint_text
 
+        # ── LLM Prompt Construction (Unified for both models) ──
+        prompt = (
+            f"You are the AI Resource Allocation Optimizer. Explain this budget allocation "
+            f"in a single, cohesive, professional narrative summary for government officials.\n\n"
+            f"CRITICAL FORMATTING RULES:\n"
+            f"1. Write the explanation as a unified narrative paragraph or small set of connected sentences.\n"
+            f"2. Do NOT use structured markers like bullet points (•), numbered lists, or bold labels like 'urgency:'.\n"
+            f"3. Avoid using explicit headers like 'Total budget:' or 'Total allocated:' in the text itself.\n"
+            f"4. The tone should be premium, transparent, and authoritative.\n\n"
+            f"Context Data to summarize:\n{full_text}\n\n"
+        )
+        if language == "hi":
+            prompt += "CRITICAL: The output MUST be entirely in HINDI. Do NOT write in English or use Hinglish.\n"
+        else:
+            prompt += "Provide the explanation in a flowing, narrative, and premium professional tone.\n"
+
         # Use LLMs for better explanation
         api_key = os.environ.get("GEMINI_API_KEY")
         use_aws = os.environ.get("USE_AWS_BEDROCK", "false").lower() == "true"
@@ -182,16 +198,6 @@ class ExplainabilityEngine:
                 
                 model_id = 'anthropic.claude-3-haiku-20240307-v1:0'
                 
-                prompt = (
-                    f"You are the AI Resource Allocation Optimizer. You need to explain the following budget allocation "
-                    f"in simple, transparent, and minimal terms. Write directly to the reader.\n\n"
-                    f"Details:\n{full_text}\n\n"
-                )
-                if language == "hi":
-                    prompt += "CRITICAL: The output MUST be entirely in HINDI. Do NOT write in English.\n"
-                else:
-                    prompt += "Please provide the explanation in a structured, minimal, and highly readable manner.\n"
-
                 body = json.dumps({
                     "anthropic_version": "bedrock-2023-05-31",
                     "max_tokens": 1024,
@@ -214,22 +220,12 @@ class ExplainabilityEngine:
                 if llm_text:
                     full_text = llm_text
             except Exception as e:
-                print(f"AWS Bedrock generation failed: {e}. Falling back to default.")
+                print(f"AWS Bedrock (Claude) generation failed: {e}. Falling back to default.")
                 if language == "hi":
                     full_text = self._translate_to_hindi(full_text)
 
         elif HAS_GENAI and api_key:
             client = genai.Client(api_key=api_key)
-            prompt = (
-                f"You are the AI Resource Allocation Optimizer. You need to explain the following budget allocation "
-                f"in simple, transparent, and minimal terms. Write directly to the reader.\n\n"
-                f"Details:\n{full_text}\n\n"
-            )
-            if language == "hi":
-                prompt += "CRITICAL: The output MUST be entirely in HINDI. Do NOT write in English.\n"
-            else:
-                prompt += "Please provide the explanation in a structured, minimal, and highly readable manner.\n"
-                
             try:
                 response = client.models.generate_content(
                     model='gemini-2.5-flash',

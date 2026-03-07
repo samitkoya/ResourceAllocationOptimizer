@@ -7,6 +7,7 @@ export interface Panchayat {
     name: string;
     population: number;
     rural_classification: boolean;
+    state: string;
 }
 
 export interface RequestData {
@@ -15,6 +16,8 @@ export interface RequestData {
     amount_requested: number;
     purpose: string;
     urgency_level?: string;
+    is_emergency?: boolean;
+    status?: string;
 }
 
 export interface Solution {
@@ -105,16 +108,30 @@ export const api = {
         return res.data;
     },
 
-    getImpactAnalysis: async (payload: AllocationPayload): Promise<ImpactAnalysis> => {
+    getImpactAnalysis: async (payload: AllocationPayload, weights?: { alpha: number, beta: number, gamma: number, delta: number }): Promise<ImpactAnalysis> => {
         const res = await axios.post(`${API_URL}/impact-analysis`, {
             solutions: payload.solutions,
             requests: [],
             bias_metrics: payload.bias_metrics,
+            weights: weights ?? {},
         });
         return res.data;
     },
 
-    runAllocation: async (budget: number, state: string = "ALL"): Promise<AllocationPayload> => {
+    approveFunds: async (requestId: string, solutionId: string, amount: number) => {
+        const res = await axios.post(`${API_URL}/approve-funds`, {
+            request_id: requestId,
+            solution_id: solutionId,
+            amount: amount,
+        });
+        return res.data;
+    },
+
+    exportApprovedCSV: () => {
+        window.open(`${API_URL}/export/csv`, '_blank');
+    },
+
+    runAllocation: async (budget: number, state: string = "ALL", weights?: { alpha: number, beta: number, gamma: number, delta: number }): Promise<AllocationPayload> => {
         const panchayats = await api.getPanchayats(state);
         // Cap at 20 panchayats to prevent payload/timeout network errors
         const pIds = panchayats.slice(0, 20).map(p => p.panchayat_id);
@@ -124,9 +141,10 @@ export const api = {
                 total_amount: budget,
                 fiscal_year: "2025-26"
             },
-            alpha: 0.4,
-            beta: 0.35,
-            gamma: 0.25,
+            alpha: weights?.alpha ?? 0.30,
+            beta: weights?.beta ?? 0.25,
+            gamma: weights?.gamma ?? 0.20,
+            delta: weights?.delta ?? 0.25,
             max_negotiation_rounds: 10
         };
         const res = await axios.post(`${API_URL}/allocate`, payload, {

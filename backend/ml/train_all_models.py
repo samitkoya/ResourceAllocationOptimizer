@@ -11,7 +11,7 @@ from backend.ml.urgency_model import train_urgency_model
 from backend.ml.equity_scorer import train_equity_model
 
 def train_all():
-    data_path = Path(__file__).resolve().parents[2] / "data" / "processed" / "training_data.csv"
+    data_path = Path(__file__).resolve().parents[2] / "data" / "training_data.csv"
     if not data_path.exists():
         print(f"Error: Training data not found at {data_path}")
         return

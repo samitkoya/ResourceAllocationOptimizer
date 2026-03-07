@@ -55,22 +55,25 @@ class OptimizationEngine:
 
     Parameters
     ----------
-    alpha : float   — weight for Impact  (default 0.40)
-    beta  : float   — weight for Equity  (default 0.35)
-    gamma : float   — weight for Efficiency (default 0.25)
+    alpha : float   — weight for Impact  (default 0.30)
+    beta  : float   — weight for Equity  (default 0.25)
+    gamma : float   — weight for Efficiency (default 0.20)
+    delta : float   — weight for Urgency (default 0.25)
     """
 
     RURAL_MINIMUM = 0.25   # 25 % floor
 
     def __init__(
         self,
-        alpha: float = 0.40,
-        beta: float = 0.35,
-        gamma: float = 0.25,
+        alpha: float = 0.30,
+        beta: float = 0.25,
+        gamma: float = 0.20,
+        delta: float = 0.25,
     ):
         self.alpha = alpha
         self.beta = beta
         self.gamma = gamma
+        self.delta = delta
 
     # ── Main entry point ────────────────────────
 
@@ -90,21 +93,21 @@ class OptimizationEngine:
         """
         # Weight combinations for Pareto exploration
         weight_sets = [
-            (self.alpha, self.beta, self.gamma),             # Balanced
-            (self.alpha + 0.15, self.beta - 0.05, self.gamma - 0.10),  # Impact-heavy
-            (self.alpha - 0.10, self.beta + 0.15, self.gamma - 0.05),  # Equity-heavy
+            (self.alpha, self.beta, self.gamma, self.delta),             # Balanced
+            (self.alpha + 0.15, self.beta - 0.05, self.gamma - 0.10, self.delta),  # Impact-heavy
+            (self.alpha - 0.10, self.beta + 0.15, self.gamma - 0.05, self.delta),  # Equity-heavy
         ]
         # Clamp weights to [0, 1]
         weight_sets = [
-            (max(0, a), max(0, b), max(0, g))
-            for a, b, g in weight_sets
+            (max(0, a), max(0, b), max(0, g), max(0, d))
+            for a, b, g, d in weight_sets
         ]
 
         solutions: List[Solution] = []
         seen_allocations: List[Dict[str, float]] = []
 
-        for rank, (a, b, g) in enumerate(weight_sets, start=1):
-            sol = self._solve_single(context, agent_proposals, a, b, g)
+        for rank, (a, b, g, d) in enumerate(weight_sets, start=1):
+            sol = self._solve_single(context, agent_proposals, a, b, g, d)
             if sol is not None:
                 # Deduplicate near-identical solutions
                 alloc_float = {k: float(v) for k, v in sol.allocations.items()}
@@ -129,6 +132,7 @@ class OptimizationEngine:
         alpha: float,
         beta: float,
         gamma: float,
+        delta: float,
     ) -> Optional[Solution]:
         """Solve one LP instance with given weights."""
         pmap = context.panchayat_map
@@ -144,6 +148,7 @@ class OptimizationEngine:
         # Compute per-panchayat agent scores
         impact_scores = self._aggregate_scores(proposals, "ImpactAgent", pids)
         equity_scores = self._aggregate_scores(proposals, "EquityAgent", pids)
+        urgency_scores = self._aggregate_scores(proposals, "UrgencyAgent", pids)
 
         # ── LP Model ──
         prob = pulp.LpProblem("ResourceAllocation", pulp.LpMaximize)
@@ -169,6 +174,7 @@ class OptimizationEngine:
             (
                 alpha * (impact_scores.get(pid, 50.0) / max_impact)
                 + beta * (equity_scores.get(pid, 50.0) / max_equity)
+                + delta * (urgency_scores.get(pid, 50.0) / 100.0)
                 + gamma * 1.0  # Efficiency = maximise utilisation of funds
             )
             * x[pid]
@@ -189,27 +195,35 @@ class OptimizationEngine:
                 >= self.RURAL_MINIMUM * pulp.lpSum(x[pid] for pid in pids)
             ), "RuralMinimum"
 
-        # ── Constraint 3: Cap at full amount requested (not utilization-discounted) ──
+        # ── Constraint 3: Cap each panchayat at 3× requested (allow scale-up) ──
+        # We allow up to 3× the requested amount so surplus budget can flow in
         request_map = {r.panchayat_id: r for r in context.requests}
         for i, pid in enumerate(pids):
             req = request_map.get(pid)
             if req:
-                cap = float(req.amount_requested)
+                cap = float(req.amount_requested) * 3.0  # allow 3× scale-up
                 prob += x[pid] <= cap, f"UtilizationCap_{i}"
 
-        # ── Constraint 4: Force minimum budget utilization ──
-        # Floor = 85% of budget OR 95% of total requested, whichever is smaller
-        # This keeps the LP feasible even when requests < budget
-        total_requested = sum(
-            float(request_map[pid].amount_requested)
-            for pid in pids if pid in request_map
-        )
-        min_utilization = min(0.85 * budget, 0.95 * total_requested)
-        if min_utilization > 0:
-            prob += pulp.lpSum(x[pid] for pid in pids) >= min_utilization, "MinBudgetUtilization"
+        # ── Constraint 4: Soften/Remove force-full utilization floor ──
+        # Instead of a hard 90% floor which causes infeasibility if caps are low,
+        # we rely on the objective function (gamma) to maximize utilization.
+        # We can add a very low floor (e.g. 10%) just to avoid trivial null solutions.
+        prob += pulp.lpSum(x[pid] for pid in pids) >= budget * 0.15, "MinBudgetUtilization"
 
         # ── Solve ──
         prob.solve(pulp.PULP_CBC_CMD(msg=0))
+
+        # ── Fallback 1: If still infeasible, try removing Rural Minimum ──
+        if prob.status != pulp.constants.LpStatusOptimal and rural_ids:
+            # Create a clone without the rural constraint
+            prob = pulp.LpProblem("ResourceAllocation_Fallback", pulp.LpMaximize)
+            x = {pid: pulp.LpVariable(_safe_var(pid), lowBound=0) for pid in pids}
+            prob += pulp.lpSum((alpha * (impact_scores.get(pid, 50.0)/max_impact) + beta * (equity_scores.get(pid, 50.0)/max_equity) + delta * (urgency_scores.get(pid, 50.0)/100.0) + gamma) * x[pid] for pid in pids)
+            prob += pulp.lpSum(x[pid] for pid in pids) <= budget, "BudgetLimit"
+            for i, pid in enumerate(pids):
+                req = request_map.get(pid)
+                if req: prob += x[pid] <= float(req.amount_requested) * 5.0, f"Cap_{i}" # Relax cap too
+            prob.solve(pulp.PULP_CBC_CMD(msg=0))
 
         if prob.status != pulp.constants.LpStatusOptimal:
             return None
@@ -219,7 +233,22 @@ class OptimizationEngine:
         for pid in pids:
             allocations[pid] = Decimal(str(round(max(0.0, x[pid].varValue or 0.0), 2)))
 
+        # ── Surplus redistribution ──
+        # If total allocated < 95% of budget, spread the remaining funds
+        # proportionally by urgency/impact score so we reach ~100% utilisation
         total_alloc = sum(float(v) for v in allocations.values())
+        surplus = budget - total_alloc
+        if surplus > budget * 0.05 and pids:
+            # Weight redistribution by combined score
+            weights_redist = {
+                pid: (impact_scores.get(pid, 50.0) + urgency_scores.get(pid, 50.0))
+                for pid in pids
+            }
+            total_w = sum(weights_redist.values()) or 1.0
+            for pid in pids:
+                extra = surplus * (weights_redist[pid] / total_w)
+                allocations[pid] = Decimal(str(round(float(allocations[pid]) + extra, 2)))
+            total_alloc = sum(float(v) for v in allocations.values())
         rural_alloc = sum(
             float(allocations[pid]) for pid in rural_ids
         ) if rural_ids else 0.0
@@ -227,9 +256,10 @@ class OptimizationEngine:
         # Compute component scores
         imp = self._weighted_score(allocations, impact_scores, total_alloc)
         eq = self._weighted_score(allocations, equity_scores, total_alloc)
+        urg = self._weighted_score(allocations, urgency_scores, total_alloc)
         eff = (total_alloc / budget * 100.0) if budget > 0 else 0.0
-
-        objective = alpha * imp + beta * eq + gamma * eff
+ 
+        objective = alpha * imp + beta * eq + delta * urg + gamma * eff
 
         constraints = ["budget_limit", "non_negativity"]
         if rural_ids and total_alloc > 0:

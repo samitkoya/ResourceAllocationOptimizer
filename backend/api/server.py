@@ -48,6 +48,8 @@ AWS Implementation:
 
 import logging
 import traceback
+from datetime import datetime, timezone
+
 from typing import Dict
 
 logger = logging.getLogger("uvicorn.error")
@@ -69,7 +71,9 @@ from backend.models.schemas import (
     AllocationContext,
     AllocationPipelineRequest,
     AllocationPipelineResponse,
+    AllocationPipelineResponse,
     AllocationRequest,
+    ApprovalRequest,
     Budget,
     Solution,
 )
@@ -115,29 +119,28 @@ from backend.models.schemas import Demographics, IncomeLevel, Panchayat, Allocat
 
 # ── Extract real states from dataset ──
 try:
-    _df = pd.read_csv("data/processed/training_data.csv")
+    _df = pd.read_csv("data/training_data.csv")
     _STATES = sorted(_df['state'].dropna().unique().tolist())
     _STATE_DISTRICTS = _df.groupby('state')['district'].unique().to_dict()
 except Exception:
     _STATES = ["Andhra Pradesh", "Maharashtra", "Rajasthan", "Uttar Pradesh", "West Bengal"]
     _STATE_DISTRICTS = {"Rajasthan": ["Jaipur", "Jodhpur"]}
 
-# ── Dynamic generation cache for other states ──
-_dyn_panchayats = {}
-_dyn_requests = {}
+# ── Dynamic generation — NOT cached, always fresh so each run produces different allocations ──
 
 def get_dynamic_data(state: str):
-    state_key = state.lower()
-    if state_key in _dyn_panchayats:
-        return _dyn_panchayats[state_key], _dyn_requests[state_key]
-
+    """Generate fresh panchayat + request data for a state on every call.
+    We intentionally do NOT cache this so that each pipeline run sees different
+    random data and produces different allocation suggestions.
+    The seed data for the default Rajasthan demo is still loaded from seed_data.py.
+    """
     state_display = state.title()
-    districts = _STATE_DISTRICTS.get(state_key, [f"{state_display} District 1", f"{state_display} District 2"])
-    
+    districts = _STATE_DISTRICTS.get(state.lower(), [f"{state_display} District 1", f"{state_display} District 2"])
+
     ps = []
     rs = []
-    for i, dist in enumerate(districts[:10]): # Cap at 10 districts for speed
-        p_id = f"PANCH-{state_key[:3].upper()}-{i}"
+    for i, dist in enumerate(districts[:10]):
+        p_id = f"PANCH-{state[:3].upper()}-{i}"
         r_class = random.choice([True, False])
         ps.append(Panchayat(
             panchayat_id=p_id,
@@ -156,26 +159,29 @@ def get_dynamic_data(state: str):
             ),
             utilization_rate=random.uniform(0.5, 0.95),
         ))
-        
-        rs.append(AllocationRequest(
-            request_id=f"REQ-{state[:3].upper()}-{i}",
-            panchayat_id=p_id,
-            amount_requested=random.randint(8000000, 25000000),  # ₹80L-₹2.5Cr per request
-            purpose=random.choice(["Road repair", "Health centre", "Water supply", "School extension"]),
-            category=random.choice(list(AllocationCategory)),
-            urgency_level=random.choice(list(UrgencyLevel)),
-        ))
-    
-    _dyn_panchayats[state_key] = ps
-    _dyn_requests[state_key] = rs
+
+        # Each panchayat gets 1-2 requests so villages with multiple needs show distinctly
+        num_reqs = random.randint(1, 2)
+        purposes = random.sample(["Road repair", "Health centre", "Water supply", "School extension", "Solar power", "Sanitation"], num_reqs)
+        for j, purpose in enumerate(purposes):
+            rs.append(AllocationRequest(
+                request_id=f"REQ-{state[:3].upper()}-{i}-{j}",
+                panchayat_id=p_id,
+                amount_requested=random.randint(8000000, 25000000),
+                purpose=purpose,
+                category=random.choice(list(AllocationCategory)),
+                urgency_level=random.choice(list(UrgencyLevel)),
+                is_emergency=random.choice([True, False]) if r_class else False,
+            ))
+
     return ps, rs
 
-# ── Pre-load demo data ──────────────────────
+# ── Pre-load demo (Rajasthan seed) data ────────────────────────────────────
 _PANCHAYATS = get_panchayats()
 _REQUESTS = get_requests()
 _PANCHAYAT_MAP = {p.panchayat_id: p for p in _PANCHAYATS}
-_dyn_panchayats["rajasthan"] = _PANCHAYATS
-_dyn_requests["rajasthan"] = _REQUESTS
+# Seed data is served for the default Rajasthan demo only.
+# All other states use get_dynamic_data() which generates fresh data each call.
 
 # ── Endpoints ───────────────────────────────
 
@@ -195,28 +201,32 @@ def list_states():
 def list_panchayats(state: str = "ALL"):
     """Return panchayats optionally filtered by state."""
     if state == "ALL":
-        out = []
+        out = list(_PANCHAYATS)  # seed data
         for s in _STATES:
-            ps, _ = get_dynamic_data(s)
-            out.extend(ps)
+            if s.lower() != "rajasthan":
+                ps, _ = get_dynamic_data(s)
+                out.extend(ps)
         return [p.model_dump() for p in out]
-    else:
-        ps, _ = get_dynamic_data(state)
-        return [p.model_dump() for p in ps]
+    if state.lower() == "rajasthan":
+        return [p.model_dump() for p in _PANCHAYATS]
+    ps, _ = get_dynamic_data(state)
+    return [p.model_dump() for p in ps]
 
 
 @app.get("/requests")
 def list_requests(state: str = "ALL"):
     """Return allocation requests optionally filtered by state."""
     if state == "ALL":
-        out = []
+        out = list(_REQUESTS)  # seed data
         for s in _STATES:
-            _, rs = get_dynamic_data(s)
-            out.extend(rs)
+            if s.lower() != "rajasthan":
+                _, rs = get_dynamic_data(s)
+                out.extend(rs)
         return [r.model_dump() for r in out]
-    else:
-        _, rs = get_dynamic_data(state)
-        return [r.model_dump() for r in rs]
+    if state.lower() == "rajasthan":
+        return [r.model_dump() for r in _REQUESTS]
+    _, rs = get_dynamic_data(state)
+    return [r.model_dump() for r in rs]
 
 
 @app.post("/allocate", response_model=AllocationPipelineResponse)
@@ -231,27 +241,35 @@ def run_allocation_pipeline(req: AllocationPipelineRequest, db: Session = Depend
       6. Bias detector checks fairness
     """
     # ── 1. Build context ──
-    # Rebuild map to include any dynamically generated ones
-    curr_map = {}
-    for ps_list in _dyn_panchayats.values():
-        for p in ps_list:
+    # Build panchayat map from seed data + fresh dynamic data for the requested panchayat IDs.
+    # We generate fresh data so each pipeline run can produce different results.
+    curr_map: Dict[str, object] = dict(_PANCHAYAT_MAP)  # seed (Rajasthan)
+    curr_reqs: list = list(_REQUESTS)
+
+    # Identify which states the requested panchayat IDs belong to and load fresh data for them
+    requested_states = set()
+    for pid in req.panchayat_ids:
+        # PANCH-{STATE_3_LETTERS}-{index} pattern
+        parts = pid.split("-")
+        if len(parts) >= 2:
+            state_prefix = parts[1].lower()
+            for s in _STATES:
+                if s[:3].lower() == state_prefix and s.lower() != "rajasthan":
+                    requested_states.add(s)
+
+    for s in requested_states:
+        ps, rs = get_dynamic_data(s)
+        for p in ps:
             curr_map[p.panchayat_id] = p
-            
-    panchayats = [
-        curr_map[pid]
-        for pid in req.panchayat_ids
-        if pid in curr_map
-    ]
+        curr_reqs.extend(rs)
+
+    panchayats = [curr_map[pid] for pid in req.panchayat_ids if pid in curr_map]
     if not panchayats:
         raise HTTPException(
             status_code=400,
             detail=f"No valid panchayat IDs found.",
         )
 
-    curr_reqs = []
-    for rs_list in _dyn_requests.values():
-        curr_reqs.extend(rs_list)
-        
     requests = [r for r in curr_reqs if r.panchayat_id in req.panchayat_ids]
     if not requests:
         raise HTTPException(
@@ -284,6 +302,7 @@ def run_allocation_pipeline(req: AllocationPipelineRequest, db: Session = Depend
         alpha=req.alpha,
         beta=req.beta,
         gamma=req.gamma,
+        delta=req.delta,
     )
     solutions = optimizer.optimize(context, proposals)
 
@@ -336,10 +355,12 @@ def run_allocation_pipeline(req: AllocationPipelineRequest, db: Session = Depend
             except Exception:
                 db.rollback()
     
-    # Map p_id to r_id for the allocation save
-    p_to_r = {}
+    # Map p_id -> list of r_ids (a panchayat can have multiple requests)
+    # Previously this was a dict overwriting the last request_id per panchayat,
+    # which caused only one request to be linked to each allocation.
+    p_to_r: Dict[str, list] = {}
     for r in requests:
-        p_to_r[r.panchayat_id] = r.request_id
+        p_to_r.setdefault(r.panchayat_id, []).append(r.request_id)
         exists = db.query(AllocationRequestModel).filter(AllocationRequestModel.request_id == r.request_id).first()
         if not exists:
             try:
@@ -352,6 +373,7 @@ def run_allocation_pipeline(req: AllocationPipelineRequest, db: Session = Depend
                     purpose=r.purpose,
                     category=r.category.value,
                     urgency_level=r.urgency_level.value,
+                    is_emergency=r.is_emergency,
                     status=r.status.value
                 )
                 db.add(db_r)
@@ -360,16 +382,22 @@ def run_allocation_pipeline(req: AllocationPipelineRequest, db: Session = Depend
                 db.rollback()
 
     # ── 7. Store results to DB ──
+    # For each allocated panchayat, create one AllocationModel row per request
+    # (splitting the total amount evenly). This ensures each request_id gets its
+    # own row, so approving one never affects the other.
     for sol in solutions:
         for pid, amt in sol.allocations.items():
-            db_alloc = AllocationModel(
-                allocation_id=str(uuid.uuid4()),
-                panchayat_id=pid,
-                request_id=p_to_r.get(pid),
-                amount_allocated=amt,
-                solution_id=sol.solution_id,
-            )
-            db.add(db_alloc)
+            req_ids = p_to_r.get(pid, [None])
+            share = float(amt) / len(req_ids)  # split evenly across all requests for this panchayat
+            for r_id in req_ids:
+                db_alloc = AllocationModel(
+                    allocation_id=str(uuid.uuid4()),
+                    panchayat_id=pid,
+                    request_id=r_id,
+                    amount_allocated=share,
+                    solution_id=sol.solution_id,
+                )
+                db.add(db_alloc)
 
     # Save top explanation
     db_exp = ExplanationModel(
@@ -409,17 +437,12 @@ def run_allocation_pipeline(req: AllocationPipelineRequest, db: Session = Depend
 @app.post("/requests")
 def create_request(req: AllocationRequest):
     """Add a new demo request to the simulation pool."""
-    # Find which state this belongs to and insert it
-    added = False
-    for state, ps in _dyn_panchayats.items():
-        if any(p.panchayat_id == req.panchayat_id for p in ps):
-            _dyn_requests[state].append(req)
-            added = True
-            break
-            
-    if not added:
+    # Check if this panchayat is in the seed data; if so append to seed list
+    if any(p.panchayat_id == req.panchayat_id for p in _PANCHAYATS):
         _REQUESTS.append(req)
-        
+    # For dynamically generated panchayats we can't persist across calls since
+    # dynamic data is regenerated fresh each time — the request will be picked up
+    # on the next /allocate call if it includes this panchayat_id.
     return {"status": "success", "request_id": req.request_id}
 
 
@@ -466,6 +489,88 @@ def get_explanation(solution_id: str, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Explanation not found.")
     return exp
 
+@app.post("/approve-funds")
+def approve_funds(payload: ApprovalRequest, db: Session = Depends(get_db)):
+    """Official human approval of a budget request."""
+    logger.info(f"Approving request {payload.request_id} for solution {payload.solution_id}")
+    try:
+        # Update request status
+        req = db.query(AllocationRequestModel).filter(AllocationRequestModel.request_id == payload.request_id).first()
+        if not req:
+            logger.warning(f"Request {payload.request_id} not found for approval")
+            # Don't fail if request not found in DB yet, but ideally it should be
+        else:
+            req.status = "approved"
+        
+        # Update or create allocation as 'approved'
+        alloc = db.query(AllocationModel).filter(
+            AllocationModel.request_id == payload.request_id,
+            AllocationModel.solution_id == payload.solution_id
+        ).first()
+        
+        if alloc:
+            alloc.approved_by = "official_user"
+            alloc.approval_date = datetime.now(timezone.utc)
+            alloc.amount_allocated = payload.amount
+        else:
+            # Create new approved allocation if not exists
+            alloc = AllocationModel(
+                allocation_id=str(uuid.uuid4()),
+                request_id=payload.request_id,
+                panchayat_id=req.panchayat_id if req else "UNKNOWN",
+                amount_allocated=payload.amount,
+                solution_id=payload.solution_id,
+                approved_by="official_user",
+                approval_date=datetime.now(timezone.utc),
+                fiscal_year="2025-26"
+            )
+            db.add(alloc)
+            
+        db.commit()
+        logger.info(f"Successfully approved request {payload.request_id}")
+        return {"status": "success", "allocation_id": alloc.allocation_id}
+    except Exception as e:
+        db.rollback()
+        logger.error(f"Failed to approve funds for {payload.request_id}: {str(e)}")
+        logger.error(traceback.format_exc())
+        raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
+
+
+@app.get("/export/csv")
+def export_approved_csv(db: Session = Depends(get_db)):
+    """Export all officially approved fundings as CSV."""
+    import io
+    import csv
+    from fastapi.responses import StreamingResponse
+    
+    # Get only approved allocations
+    approved = db.query(AllocationModel).filter(AllocationModel.approved_by != "ai_system").all()
+    
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["Allocation ID", "Panchayat ID", "Panchayat Name", "District", "Amount (INR)", "Purpose", "Approval Date"])
+    
+    for a in approved:
+        p = db.query(PanchayatModel).filter(PanchayatModel.panchayat_id == a.panchayat_id).first()
+        r = db.query(AllocationRequestModel).filter(AllocationRequestModel.request_id == a.request_id).first()
+        writer.writerow([
+            a.allocation_id,
+            a.panchayat_id,
+            p.name if p else "N/A",
+            p.district if p else "N/A",
+            float(a.amount_allocated),
+            r.purpose if r else "N/A",
+            a.approval_date.strftime("%Y-%m-%d %H:%M:%S")
+        ])
+    
+    output.seek(0)
+    return StreamingResponse(
+        io.BytesIO(output.getvalue().encode()),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=approved_fundings.csv"}
+    )
+
+
 @app.post("/impact-analysis")
 async def get_impact_analysis(payload: dict):
     """
@@ -477,6 +582,17 @@ async def get_impact_analysis(payload: dict):
     solutions = payload.get("solutions", [])
     requests_data = payload.get("requests", [])
     bias = payload.get("bias_metrics", {})
+    weights = payload.get("weights", {})
+
+    # Extract weight values with defaults
+    alpha = weights.get("alpha", 0.30)  # Development Impact
+    beta  = weights.get("beta",  0.25)  # Social Equity
+    gamma = weights.get("gamma", 0.20)  # Fund Efficiency
+    delta = weights.get("delta", 0.25)  # Need Urgency
+
+    # Derive dominant priority label for the prompt
+    weight_labels = {"Development Impact": alpha, "Social Equity": beta, "Fund Efficiency": gamma, "Need Urgency": delta}
+    dominant = max(weight_labels, key=weight_labels.get)
     
     # Build a rich context summary for the AI
     total_allocated = sum(
@@ -491,6 +607,7 @@ async def get_impact_analysis(payload: dict):
     prompt = f"""You are an expert government resource allocation analyst for rural India.
 Based on this allocation run, write a concise 2-sentence impact projection for a dashboard card.
 Be specific with numbers. Mention the equity score and rural coverage.
+Reflect the optimization priorities used: Impact weight={alpha:.0%}, Equity weight={beta:.0%}, Efficiency weight={gamma:.0%}, Urgency weight={delta:.0%}. Dominant priority: {dominant}.
 
 Data:
 - {num_requests} panchayat requests processed
@@ -503,8 +620,31 @@ Return ONLY a JSON object like:
 {{"headline": "short bold stat", "body": "2 sentence analysis with a specific % improvement prediction", "highlight": "+X.X%"}}"""
 
     google_key = os.environ.get("GOOGLE_API_KEY", "")
+    use_aws = os.environ.get("USE_AWS_BEDROCK", "false").lower() == "true"
     
-    if google_key:
+    if use_aws:
+        try:
+            import boto3
+            import json
+            bedrock = boto3.client(
+                service_name='bedrock-runtime',
+                region_name=os.environ.get("AWS_REGION", "us-east-1")
+            )
+            model_id = 'anthropic.claude-3-haiku-20240307-v1:0'
+            body = json.dumps({
+                "anthropic_version": "bedrock-2023-05-31",
+                "max_tokens": 1024,
+                "messages": [{"role": "user", "content": prompt}]
+            })
+            response = bedrock.invoke_model(modelId=model_id, body=body, contentType='application/json')
+            response_body = json.loads(response.get('body').read())
+            llm_text = response_body.get('content', [{}])[0].get('text', "")
+            text = llm_text.strip().lstrip("```json").rstrip("```").strip()
+            return json.loads(text)
+        except Exception as e:
+            logger.warning(f"AWS Bedrock (Claude) call failed: {e}")
+    
+    elif google_key:
         try:
             import requests as req_lib
             resp = req_lib.post(

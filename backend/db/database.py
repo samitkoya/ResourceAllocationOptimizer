@@ -98,6 +98,7 @@ class AllocationRequestModel(Base):
     purpose = Column(Text, nullable=False)
     category = Column(String(50), nullable=False)
     urgency_level = Column(String(20), nullable=False)
+    is_emergency = Column(Boolean, nullable=False, default=False)
     status = Column(String(20), nullable=False, default="pending")
 
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
