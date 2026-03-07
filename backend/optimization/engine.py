@@ -133,7 +133,13 @@ class OptimizationEngine:
         """Solve one LP instance with given weights."""
         pmap = context.panchayat_map
         budget = float(context.budget.available)
-        pids = [req.panchayat_id for req in context.requests]
+        # Deduplicate pids while preserving order
+        seen = set()
+        pids = []
+        for req in context.requests:
+            if req.panchayat_id not in seen:
+                seen.add(req.panchayat_id)
+                pids.append(req.panchayat_id)
 
         # Compute per-panchayat agent scores
         impact_scores = self._aggregate_scores(proposals, "ImpactAgent", pids)
@@ -143,8 +149,12 @@ class OptimizationEngine:
         prob = pulp.LpProblem("ResourceAllocation", pulp.LpMaximize)
 
         # Decision variables: allocation per panchayat
+        # Sanitize variable names — PuLP only allows [A-Za-z0-9_]
+        def _safe_var(pid: str) -> str:
+            return "x_" + pid.replace("-", "_").replace(".", "_").replace(" ", "_")
+
         x = {
-            pid: pulp.LpVariable(f"x_{pid}", lowBound=0)
+            pid: pulp.LpVariable(_safe_var(pid), lowBound=0)
             for pid in pids
         }
 
@@ -179,14 +189,24 @@ class OptimizationEngine:
                 >= self.RURAL_MINIMUM * pulp.lpSum(x[pid] for pid in pids)
             ), "RuralMinimum"
 
-        # ── Constraint 3: Utilisation cap per panchayat ──
+        # ── Constraint 3: Cap at full amount requested (not utilization-discounted) ──
         request_map = {r.panchayat_id: r for r in context.requests}
-        for pid in pids:
-            p = pmap.get(pid)
+        for i, pid in enumerate(pids):
             req = request_map.get(pid)
-            if p and req:
-                cap = float(req.amount_requested) * p.utilization_rate
-                prob += x[pid] <= cap, f"UtilizationCap_{pid}"
+            if req:
+                cap = float(req.amount_requested)
+                prob += x[pid] <= cap, f"UtilizationCap_{i}"
+
+        # ── Constraint 4: Force minimum budget utilization ──
+        # Floor = 85% of budget OR 95% of total requested, whichever is smaller
+        # This keeps the LP feasible even when requests < budget
+        total_requested = sum(
+            float(request_map[pid].amount_requested)
+            for pid in pids if pid in request_map
+        )
+        min_utilization = min(0.85 * budget, 0.95 * total_requested)
+        if min_utilization > 0:
+            prob += pulp.lpSum(x[pid] for pid in pids) >= min_utilization, "MinBudgetUtilization"
 
         # ── Solve ──
         prob.solve(pulp.PULP_CBC_CMD(msg=0))

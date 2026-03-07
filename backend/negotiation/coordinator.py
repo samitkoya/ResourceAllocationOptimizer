@@ -87,7 +87,7 @@ class NegotiationCoordinator:
     def __init__(
         self,
         agents: List[Agent],
-        max_rounds: int = 10,
+        max_rounds: int = 10,   # Default: 10 negotiation rounds
         epsilon: float = 0.01,
         timeout_seconds: float = 900.0,  # 15 minutes
     ):
@@ -122,6 +122,7 @@ class NegotiationCoordinator:
             # Timeout check
             elapsed = time.time() - start_time
             if elapsed >= self.timeout_seconds:
+                print(f"[Coordinator] Timeout after {elapsed:.1f}s at round {rnd + 1}")
                 break
 
             rounds = rnd + 1
@@ -133,8 +134,11 @@ class NegotiationCoordinator:
             max_change = self._max_allocation_change(proposals, new_proposals)
             proposals = new_proposals
 
+            print(f"[Coordinator] Round {rounds}/{self.max_rounds} — max_change={max_change:.2f}, threshold={threshold:.2f}")
+
             if max_change < threshold:
                 converged = True
+                print(f"[Coordinator] Converged at round {rounds} ✓")
                 break
 
         return proposals, rounds, converged

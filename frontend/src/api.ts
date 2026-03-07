@@ -38,6 +38,14 @@ export interface Explanation {
     solution_id: string;
     text: string;
     agent_contributions: Record<string, number>;
+    structured_data?: {
+        allocations_by_panchayat: Array<{
+            panchayat_id: string;
+            name: string;
+            amount: number;
+            percentage: number;
+        }>;
+    };
 }
 
 export interface AllocationPayload {
@@ -47,6 +55,12 @@ export interface AllocationPayload {
     agent_rationales: Record<string, string>;
     negotiation_rounds: number;
     converged: boolean;
+}
+
+export interface ImpactAnalysis {
+    headline: string;
+    body: string;
+    highlight: string;
 }
 
 export const api = {
@@ -82,8 +96,8 @@ export const api = {
     },
 
     getBiasReport: async (solutionId: string): Promise<BiasReport> => {
-        const res = await axios.get(`${API_URL}/bias/${solutionId}`);
-        return res.data;
+        const response = await axios.get(`${API_URL}/bias/${solutionId}`);
+        return response.data;
     },
 
     getExplanation: async (solutionId: string): Promise<Explanation> => {
@@ -91,9 +105,19 @@ export const api = {
         return res.data;
     },
 
+    getImpactAnalysis: async (payload: AllocationPayload): Promise<ImpactAnalysis> => {
+        const res = await axios.post(`${API_URL}/impact-analysis`, {
+            solutions: payload.solutions,
+            requests: [],
+            bias_metrics: payload.bias_metrics,
+        });
+        return res.data;
+    },
+
     runAllocation: async (budget: number, state: string = "ALL"): Promise<AllocationPayload> => {
         const panchayats = await api.getPanchayats(state);
-        const pIds = panchayats.map(p => p.panchayat_id);
+        // Cap at 20 panchayats to prevent payload/timeout network errors
+        const pIds = panchayats.slice(0, 20).map(p => p.panchayat_id);
         const payload = {
             panchayat_ids: pIds,
             budget: {
@@ -103,9 +127,11 @@ export const api = {
             alpha: 0.4,
             beta: 0.35,
             gamma: 0.25,
-            max_negotiation_rounds: 5
+            max_negotiation_rounds: 10
         };
-        const res = await axios.post(`${API_URL}/allocate`, payload);
+        const res = await axios.post(`${API_URL}/allocate`, payload, {
+            timeout: 120000, // 2 minute timeout for long negotiation runs
+        });
         return res.data;
     }
 };
