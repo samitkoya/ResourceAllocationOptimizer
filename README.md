@@ -4,55 +4,48 @@ A centralized, multi-agent AI system designed to optimize government budget dist
 
 ---
 
-## 🚀 What you can do with the UI
+## 🚀 Key Features
 
-The dashboard is split into four main control centers, each designed for a specific part of the allocation process:
-
-### 1. 📊 Dashboard (Overview)
-*   **Run Pipeline**: Click the "Run Pipeline" button to start the AI negotiation. The system will process all pending requests and suggest the best way to spend the budget.
-*   **Visualize Spending**: View the "Top Resource Allocations" bar chart to see exactly which villages are getting the most funds.
-*   **Optimization Metrics**: Check the Radar Chart to see how well the current allocation balances **Impact**, **Equity**, **Efficiency**, and **Urgency**.
-*   **AI Explanations**: Read the "AI Allocation Heuristics" section to see a human-readable justification for the decisions.
-
-### 2. 🤖 Simulation (AI Debate)
-*   **Watch the Conflict**: See "Agent Negotiation Logs" to read the raw internal debate between five specialized AI agents (Equity, Budget, Impact, Urgency, Community).
-*   **Human Verification**: Act as the final authority. Review specific requests where the AI needs a human decision to "Approve" or "Reject" the proposed funding.
-
-### 3. 📝 Budget Requests (Data Management)
-*   **Submit Requests**: Use the "Submit New Request" form to add a new village funding requirement with details like amount, purpose, and priority level.
-*   **Manage Queue**: View all pending and historical requests in a clean table, complete with urgency tags and protocol status.
-
-### 4. 🛡️ Bias Audit (Compliance)
-*   **Fairness Statistics**: Monitor real-time audit metrics like the **Gini Coefficient** to ensure no community is being left behind.
-*   **Compliance Log**: View every single allocation with a timestamp and a "Safety Check" validation status.
-*   **Export Data**: Click "Download Approved Fundings (CSV)" to get a spreadsheet of all finalized decisions for official records.
+- **Multi-Agent Negotiation**: Five specialized agents (Equity, Budget, Impact, Urgency, Community) debate to find the best allocation.
+- **Pareto-Optimal Optimization**: Uses mathematical programming (PuLP) to find the best trade-offs between competing social goals.
+- **Bias Auditing**: Real-time monitoring of fairness metrics like the **Gini Coefficient** and **Rural Parity**.
+- **AI-Powered Explanations**: Decodes complex AI logic into human-readable narratives using **Amazon Bedrock (Claude)** or **Google Gemini**.
+- **Human-in-the-Loop**: Allows government officials to review, approve, or reject AI-suggested budgets with a full audit trail.
 
 ---
 
-## 🧠 System Architecture
+## 📊 Control Centers
 
-*   **Frontend**: Built with **React** and **Vite**, using **Tailwind CSS**.
-*   **Backend**: A **FastAPI** Python server that manages the logic and AI interactions.
-*   **AI Agents**: 5 specialized agents that use **XGBoost** ML models and **PuLP** optimization to find the best solutions.
-*   **Explanations**: Powered by **Amazon Bedrock (Claude 3.5)** for deep, transparent reasoning.
-*   **Database**: Uses **PostgreSQL** (or SQLite locally) to track every decision and audit trail.
+### 1. Dashboard (Overview)
+- **Run Pipeline**: Single-click to trigger high-speed AI negotiation and optimization.
+- **Visualize Spending**: Real-time bar charts showing village-level distribution.
+- **Strategic Metrics**: Radar charts tracking Impact, Equity, Efficiency, and Urgency.
+
+### 2. Simulation (AI Debate)
+- **Negotiation Logs**: Watch the internal deliberation between the AI agents.
+- **Agent Rationales**: Read the justification for each agent's proposed split.
+
+### 3. Budget Requests
+- **Data Management**: Submit and manage village funding requirements.
+- **Priority Tracking**: Tagging for urgency levels and emergency status.
+
+### 4. Bias Audit
+- **Compliance Tracking**: Secure logs of every allocation with timestamped validation.
+- **Data Export**: Export officially approved fundings to CSV for official records.
 
 ---
 
 ## 🛠️ Tech Stack
 
-- **UI**: React 18, TypeScript, Recharts (for charts), Lucide (for icons).
-- **Server**: FastAPI, Uvicorn, SQLAlchemy.
-- **AI/ML**: XGBoost (Models), PuLP (Linear Programming), Boto3 (AWS SDK).
-- **Data**: Pandas, NumPy.
+- **Frontend**: React 18, TypeScript, Tailwind CSS, Recharts, Lucide.
+- **Backend**: FastAPI, SQLAlchemy, Uvicorn.
+- **AI/ML**: XGBoost (Models), PuLP (Optimization), Boto3 (AWS), google-genai (Gemini).
+- **Database**: PostgreSQL (Cloud) / SQLite (Local).
 
 ---
 
-## 📂 Project Structure
+## 📂 Quick Links
 
-- `frontend/`: The React web application.
-- `backend/api/`: The main server entry points.
-- `backend/agents/`: The logic for the 5 AI agents.
-- `backend/ml/`: Machine Learning model training and registry.
-- `backend/optimization/`: The mathematical optimization engine.
-- `data/`: Consolidated CSV datasets used for training and simulation.
+- [**How to Run Locally**](file:///c:/Users/Samit%20Reddy/Documents/GitHub/ResourceAllocationOptimizer/how_to_run.md)
+- [**File Structure Explained**](file:///c:/Users/Samit%20Reddy/Documents/GitHub/ResourceAllocationOptimizer/files_explain.md)
+- [**AWS Deployment Guide**](file:///c:/Users/Samit%20Reddy/Documents/GitHub/ResourceAllocationOptimizer/AWS_STEP_BY_STEP.md)

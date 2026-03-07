@@ -23,15 +23,24 @@ The project uses several datasets to train the AI. To make things easy, I've con
 The brain of the system, powered by Python and FastAPI.
 
 - **`api/server.py`**: The main control center. It handles all requests from the website (like "Run Pipeline").
-- **`agents/`**: Contains the code for the 5 AI agents (Budget, Community, Equity, Impact, Urgency) that debate each other.
+- **`agents/`**: Contains the code for the 5 AI agents that debate each other:
+  - `budget_agent.py`: Focuses on fiscal responsibility and overspending.
+  - `community_agent.py`: Represents the specific needs of local communities.
+  - `equity_agent.py`: Ensures fair distribution across demographics.
+  - `impact_agent.py`: Prioritizes projects with the highest societal ROI.
+  - `urgency_agent.py`: Identifies critical and emergency needs.
+- **`db/`**: Handles data persistence.
+  - `database.py`: SQLAlchemy setup and ORM models (Panchayats, Requests, Allocations).
+  - `schema.sql`: Raw SQL definition for the database tables.
 - **`ml/`**:
-  - `saved_models/`: This is where the AI's "brain files" (.json) are stored after training.
-  - `train_all_models.py`: Run this to train the AI using the `training_data.csv`.
+  - `saved_models/`: AI model brain files (.json).
+  - `train_all_models.py`: Trains the AI using the `training_data.csv`.
   - `model_registry.py`: Loads the models into memory for the agents to use.
-- **`optimization/engine.py`**: The math expert. It uses a library called `PuLP` to make sure the budget is spent perfectly without overspending a single rupee.
-- **`bias/detector.py`**: The auditor. It checks every plan to make sure it's fair for rural and marginalized groups.
-- **`explainability/engine.py`**: The translator. It takes complex AI math and turns it into simple English (or Hindi) using Amazon Bedrock.
-- **`utils/seed_data.py`**: Generates demo villages and budget requests so the app works even without a real live government database.
+- **`optimization/engine.py`**: Uses `PuLP` to find Pareto-optimal allocation solutions.
+- **`bias/detector.py`**: Checks every plan for fairness (Gini coefficient, rural parity).
+- **`explainability/engine.py`**: Turns AI decisions into natural language using Bedrock or Gemini.
+- **`models/schemas.py`**: Pydantic models for data validation.
+- **`negotiation/coordinator.py`**: Orchestrates the multi-round negotiation between agents.
 
 ---
 
@@ -39,15 +48,16 @@ The brain of the system, powered by Python and FastAPI.
 
 The premium user interface, built with React and TypeScript.
 
-- **`src/App.tsx`**: The main code for the entire website. It builds the dashboard, charts, and buttons.
-- **`src/api.ts`**: The messenger. It sends messages from your browser to the Python server.
-- **`src/index.css`**: The design rules. It makes sure the colors, dark mode, and animations look great.
-- **`package.json`**: The list of all "building blocks" (like React and Recharts) the website needs to work.
+- **`src/App.tsx`**: The main dashboard code, including charts and interactive logic.
+- **`src/api.ts`**: The interaction layer that talks to the FastAPI backend.
+- **`src/index.css`**: Tailwind CSS and custom glassmorphism styles.
+- **`package.json`**: Frontend dependencies list.
 
 ---
 
 ## 💾 Root Folder Tools
 
-- **`requirements.txt`**: The list of Python libraries needed for the Backend.
-- **`start.bat` / `stop.bat`**: Easy Windows shortcuts to start and stop the whole project.
-- **`AWS_STEP_BY_STEP.md`**: The beginner guide for moving this app to the Amazon Cloud.
+- **`requirements.txt`**: Python libraries needed.
+- **`start.bat` / `stop.bat`**: Windows shortcuts to launch the entire stack.
+- **`AWS_STEP_BY_STEP.md`**: Guide for cloud deployment.
+- **`how_to_run.md`**: Local installation guide.

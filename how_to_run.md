@@ -24,7 +24,18 @@ This guide explains how to get the project running on your local machine.
 
 ---
 
-## 🛠️ Manual Setup (All Systems)
+## 🛠️ Manual Setup
+
+### 🔑 Environment Variables (Optional)
+Create a `.env` file in the root folder if you want to use AI-generated explanations:
+```env
+# For Google Gemini
+GOOGLE_API_KEY=your_key_here
+
+# OR For AWS Bedrock
+USE_AWS_BEDROCK=true
+AWS_REGION=us-east-1
+```
 
 ### 1. Backend Setup
 1. Open a terminal in the root folder.
@@ -57,6 +68,7 @@ This guide explains how to get the project running on your local machine.
 
 ## 🧪 Testing the AI
 1. Once both servers are running, go to the website.
-2. Click the **"Run Pipeline"** button.
+2. Click the **"Run Pipeline"** button on the dashboard.
 3. Observe the AI Agents negotiating in the **Simulation** tab.
-4. Review and Approve the suggested allocations.
+4. Review metrics like the **Gini Coefficient** in the **Bias Audit** tab.
+5. Review and **Approve** suggested allocations in the dashboard review panel.
