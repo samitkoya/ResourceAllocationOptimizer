@@ -4,11 +4,11 @@ This document provides a clear breakdown of every important folder and file in t
 
 ---
 
-## 📂 Data & CSV Files (`data/`)
+## Data & CSV Files (`data/`)
 
 The project uses several datasets to train the AI. To make things easy, I've consolidated the most important ones into a single folder.
 
-### 🌟 Consolidated Data
+### Consolidated Data
 - **`data/`**: This folder contains all the CSV files actually used by the code.
   - `training_data.csv`: The primary file used to train the AI models.
   - `MA_2022_06122023.csv`: Mission Antyodaya census data.
@@ -18,7 +18,7 @@ The project uses several datasets to train the AI. To make things easy, I've con
 
 ---
 
-## 🐍 Backend (`backend/`)
+## Backend (`backend/`)
 
 The brain of the system, powered by Python and FastAPI.
 
@@ -48,7 +48,7 @@ The brain of the system, powered by Python and FastAPI.
 
 ---
 
-## ⚛️ Frontend (`frontend/`)
+## Frontend (`frontend/`)
 
 The premium user interface, built with React and TypeScript.
 
@@ -59,7 +59,7 @@ The premium user interface, built with React and TypeScript.
 
 ---
 
-## 💾 Root Folder Tools
+## Root Folder Tools
 
 - **`requirements.txt`**: Python libraries needed.
 - **`start.bat` / `stop.bat`**: Windows shortcuts to launch the entire stack.

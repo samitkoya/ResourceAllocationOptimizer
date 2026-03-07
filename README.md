@@ -4,7 +4,7 @@ A centralized, multi-agent AI system designed to optimize government budget dist
 
 ---
 
-## 🚀 Key Features
+## Key Features
 
 - **Multi-Agent Negotiation**: Five specialized agents (Equity, Budget, Impact, Urgency, Community) debate to find the best allocation.
 - **Pareto-Optimal Optimization**: Uses mathematical programming (PuLP) to find the best trade-offs between competing social goals.
@@ -14,7 +14,7 @@ A centralized, multi-agent AI system designed to optimize government budget dist
 
 ---
 
-## 📊 Control Centers
+## Control Centers
 
 ### 1. Dashboard (Overview)
 - **Run Pipeline**: Single-click to trigger high-speed AI negotiation and optimization.
@@ -35,7 +35,7 @@ A centralized, multi-agent AI system designed to optimize government budget dist
 
 ---
 
-## 🛠️ Tech Stack
+## Tech Stack
 
 - **Frontend**: React 18, TypeScript, Tailwind CSS, Recharts, Lucide.
 - **Backend**: FastAPI, SQLAlchemy, Uvicorn.
@@ -44,11 +44,10 @@ A centralized, multi-agent AI system designed to optimize government budget dist
 
 ---
 
-## 📂 Quick Links
+## Quick Links
 
 - [**How to Run Locally**](file:///c:/Users/Samit%20Reddy/Documents/GitHub/ResourceAllocationOptimizer/how_to_run.md)
 - [**File Structure Explained**](file:///c:/Users/Samit%20Reddy/Documents/GitHub/ResourceAllocationOptimizer/files_explain.md)
 - [**AWS Deployment Guide**](file:///c:/Users/Samit%20Reddy/Documents/GitHub/ResourceAllocationOptimizer/AWS_STEP_BY_STEP.md)
 
 ---
-*Last Updated: 2026-03-08 02:24:51 IST (GMT+5:30)*

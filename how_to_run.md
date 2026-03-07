@@ -2,14 +2,15 @@
 
 This guide explains how to get the project running on your local machine.
 
-## 📋 Prerequisites
+## Prerequisites
 - **Python 3.10+**
 - **Node.js 16+** (and npm)
 - **Git**
+- **GEMINI-API-KEY**
 
 ---
 
-## ⚡ Quick Start (Windows)
+## Quick Start (Windows)
 
 1.  **Start the whole app**:
     Double-click `start.bat` in the root folder. This will automatically:
@@ -24,9 +25,9 @@ This guide explains how to get the project running on your local machine.
 
 ---
 
-## 🛠️ Manual Setup
+## Manual Setup
 
-### 🔑 Environment Variables (Optional)
+### Environment Variables (Optional)
 Create a `.env` file in the root folder if you want to use AI-generated explanations:
 ```env
 # For Google Gemini
@@ -66,7 +67,7 @@ AWS_REGION=us-east-1
 
 ---
 
-## 🧪 Testing the AI
+## Testing the AI
 1. Once both servers are running, go to the website.
 2. Click the **"Run Pipeline"** button on the dashboard.
 3. Observe the AI Agents negotiating in the **Simulation** tab.
@@ -74,4 +75,3 @@ AWS_REGION=us-east-1
 5. Review and **Approve** suggested allocations in the dashboard review panel.
 
 ---
-*Last Updated: 2026-03-08 02:24:51 IST (GMT+5:30)*

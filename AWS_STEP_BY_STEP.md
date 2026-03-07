@@ -1,4 +1,4 @@
-# 🚀 The Super Simple Guide to Putting Your Game on the Internet
+# The Super Simple Guide to Putting Your Game on the Internet
 
 Imagine you built an awesome Lego city in your bedroom. But you want all your friends around the world to play in it! To do that, we have to move your Lego city to a giant, super-fast playground in the sky called **AWS (Amazon Web Services)**.
 
@@ -6,7 +6,7 @@ Here is exactly how we do it, step by step!
 
 ---
 
-## 🏗️ The 5 Magic Pieces of the Sky Playground
+## The 5 Magic Pieces of the Sky Playground
 
 1.  **S3 (The Magic Storage Box)**: Where we keep your files, like your training data and smart brain models.
 2.  **RDS (The Mega Notebook)**: A super-secure notebook where we write down every village and every rupee spent. *Note: Locally we use a file called `app.db` (SQLite), but in the sky, we use RDS (PostgreSQL).*
@@ -16,7 +16,7 @@ Here is exactly how we do it, step by step!
 
 ---
 
-## 📦 Step 1: Put your Toys in the Magic Box (Amazon S3)
+## Step 1: Put your Toys in the Magic Box (Amazon S3)
 
 *First, we need to bring your special files up to the sky.*
 
@@ -31,7 +31,7 @@ Here is exactly how we do it, step by step!
 
 ---
 
-## 🗒️ Step 2: Open the Mega Notebook (Amazon RDS)
+## Step 2: Open the Mega Notebook (Amazon RDS)
 
 *Now we need a place to write down all the important numbers.*
 
@@ -50,7 +50,7 @@ Here is exactly how we do it, step by step!
 
 ---
 
-## 🤖 Step 3: Wake up the Smart Friend (Bedrock or Gemini)
+## Step 3: Wake up the Smart Friend (Bedrock or Gemini)
 
 *We want the AI to help us explain the budget decisions.*
 
@@ -67,7 +67,7 @@ Here is exactly how we do it, step by step!
 
 ---
 
-## ⚙️ Step 4: Start the Engine (AWS App Runner)
+## Step 4: Start the Engine (AWS App Runner)
 
 *This is where your Python code wakes up and connects to the notebook, the magic box, and the smart robot.*
 
@@ -88,7 +88,7 @@ Here is exactly how we do it, step by step!
 
 ---
 
-## 📺 Step 5: Turn on the TV Screen (AWS Amplify)
+## Step 5: Turn on the TV Screen (AWS Amplify)
 
 *Almost done! Let's make the beautiful website.*
 
@@ -100,10 +100,9 @@ Here is exactly how we do it, step by step!
 
 ---
 
-## 🎉 YOU DID IT!
+## YOU DID IT!
 
 AWS will give you a final web link. Click it! 
 Your system is now live in the sky. When you click "Run Pipeline", the website talks to the Engine, the Engine asks the AI and reads the Data, and it saves everything in the Mega Notebook! 
 
 ---
-*Last Updated: 2026-03-08 02:24:51 IST (GMT+5:30)*
