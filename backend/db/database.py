@@ -10,7 +10,10 @@ Provides database session management and ORM mapping for:
 
 import os
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
+
+# IST Offset (GMT+5:30)
+IST = timezone(timedelta(hours=5, minutes=30))
 from decimal import Decimal
 
 from sqlalchemy import (
@@ -83,8 +86,8 @@ class PanchayatModel(Base):
 
     utilization_rate = Column(Numeric(3, 2), default=0.75)
 
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
-    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(IST))
+    updated_at = Column(DateTime, default=lambda: datetime.now(IST), onupdate=lambda: datetime.now(IST))
 
 
 class AllocationRequestModel(Base):
@@ -101,8 +104,8 @@ class AllocationRequestModel(Base):
     is_emergency = Column(Boolean, nullable=False, default=False)
     status = Column(String(20), nullable=False, default="pending")
 
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
-    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(IST))
+    updated_at = Column(DateTime, default=lambda: datetime.now(IST), onupdate=lambda: datetime.now(IST))
 
     panchayat = relationship("PanchayatModel")
 
@@ -116,10 +119,10 @@ class AllocationModel(Base):
     amount_allocated = Column(Numeric(15, 2), nullable=False)
     solution_id = Column(String(50), nullable=False, index=True)
     approved_by = Column(String(100), nullable=False, default="ai_system")
-    approval_date = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    approval_date = Column(DateTime, nullable=False, default=lambda: datetime.now(IST))
     fiscal_year = Column(String(10), nullable=False, default="2025-26")
 
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(IST))
 
     panchayat = relationship("PanchayatModel")
 
@@ -135,9 +138,9 @@ class OutcomeModel(Base):
     infrastructure_completed = Column(Integer, default=0)
     services_delivered = Column(Integer, default=0)
     citizen_satisfaction = Column(Numeric(3, 2))
-    measurement_date = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    measurement_date = Column(DateTime, nullable=False, default=lambda: datetime.now(IST))
 
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(IST))
 
 
 class BiasAuditLogModel(Base):
@@ -153,9 +156,9 @@ class BiasAuditLogModel(Base):
     bpl_allocation_ratio = Column(Numeric(5, 4), default=0.0)
     gini_coefficient = Column(Numeric(5, 4))
     flagged = Column(Boolean, nullable=False, default=False)
-    audit_date = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    audit_date = Column(DateTime, nullable=False, default=lambda: datetime.now(IST))
 
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(IST))
 
 
 class AppealModel(Base):
@@ -170,8 +173,8 @@ class AppealModel(Base):
     resolved_date = Column(DateTime)
     resolution = Column(Text)
 
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
-    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(IST))
+    updated_at = Column(DateTime, default=lambda: datetime.now(IST), onupdate=lambda: datetime.now(IST))
 
 
 class ExplanationModel(Base):
@@ -181,7 +184,7 @@ class ExplanationModel(Base):
     solution_id = Column(String(50), nullable=False, index=True)
     language = Column(String(10), nullable=False, default="en")
     text = Column(Text, nullable=False)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(IST))
 
 
 # Initialize tables

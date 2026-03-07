@@ -1,6 +1,9 @@
 import uuid
 import random
 from datetime import datetime, timedelta, timezone
+
+# IST Offset (GMT+5:30)
+IST = timezone(timedelta(hours=5, minutes=30))
 from decimal import Decimal
 from sqlalchemy.orm import Session
 from backend.db.database import SessionLocal, PanchayatModel, AllocationModel, BiasAuditLogModel, ExplanationModel
@@ -40,7 +43,7 @@ def seed_database():
         # 2. Seed Historical Solutions (6 rounds)
         for i in range(6):
             sol_id = str(uuid.uuid4())
-            ts = datetime.now(timezone.utc) - timedelta(days=(6-i))
+            ts = datetime.now(IST) - timedelta(days=(6-i))
             
             # Gini coefficient trend: getting better (lower)
             gini = 0.15 - (i * 0.02) + random.uniform(-0.01, 0.01)

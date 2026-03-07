@@ -42,13 +42,13 @@ function NavBtn({ icon, label, active, onClick, badge }: NavBtnProps) {
 // ═══════════════════════════════════════════════════════════════════════════
 // StatCard
 // ═══════════════════════════════════════════════════════════════════════════
-interface StatCardProps { icon: LucideIcon; label: string; value: string; trend: string; color?: 'primary'|'emerald'|'amber'|'indigo'|'sky'; sublabel?: string; }
+interface StatCardProps { icon: LucideIcon; label: string; value: string; trend: string; color?: 'primary' | 'emerald' | 'amber' | 'indigo' | 'sky'; sublabel?: string; }
 const scMap = {
-  primary: { bg: 'bg-red-100 dark:bg-red-900/20',    text: 'text-red-600 dark:text-red-400',    dot: 'bg-red-500',    glow: 'bg-red-500' },
+  primary: { bg: 'bg-red-100 dark:bg-red-900/20', text: 'text-red-600 dark:text-red-400', dot: 'bg-red-500', glow: 'bg-red-500' },
   emerald: { bg: 'bg-emerald-100 dark:bg-emerald-900/20', text: 'text-emerald-600 dark:text-emerald-400', dot: 'bg-emerald-500', glow: 'bg-emerald-500' },
-  amber:   { bg: 'bg-amber-100 dark:bg-amber-900/20',   text: 'text-amber-600 dark:text-amber-400',   dot: 'bg-amber-500',   glow: 'bg-amber-500' },
-  indigo:  { bg: 'bg-indigo-100 dark:bg-indigo-900/20', text: 'text-indigo-600 dark:text-indigo-400', dot: 'bg-indigo-500', glow: 'bg-indigo-500' },
-  sky:     { bg: 'bg-sky-100 dark:bg-sky-900/20',       text: 'text-sky-600 dark:text-sky-400',       dot: 'bg-sky-500',     glow: 'bg-sky-500' },
+  amber: { bg: 'bg-amber-100 dark:bg-amber-900/20', text: 'text-amber-600 dark:text-amber-400', dot: 'bg-amber-500', glow: 'bg-amber-500' },
+  indigo: { bg: 'bg-indigo-100 dark:bg-indigo-900/20', text: 'text-indigo-600 dark:text-indigo-400', dot: 'bg-indigo-500', glow: 'bg-indigo-500' },
+  sky: { bg: 'bg-sky-100 dark:bg-sky-900/20', text: 'text-sky-600 dark:text-sky-400', dot: 'bg-sky-500', glow: 'bg-sky-500' },
 };
 function StatCard({ icon: Icon, label, value, trend, color = 'primary', sublabel }: StatCardProps) {
   const c = scMap[color];
@@ -99,26 +99,26 @@ function WeightSlider({ label, description, value, onChange, trackColor = '#DC26
 // ═══════════════════════════════════════════════════════════════════════════
 // ImpactAnalysisCard
 // ═══════════════════════════════════════════════════════════════════════════
-interface ImpactAnalysisCardProps { latestSolution: Solution | null; biasReport: BiasReport | null; requests?: RequestData[]; panchayats?: Panchayat[]; layout?: 'normal'|'wider'; }
+interface ImpactAnalysisCardProps { latestSolution: Solution | null; biasReport: BiasReport | null; requests?: RequestData[]; panchayats?: Panchayat[]; layout?: 'normal' | 'wider'; }
 function ImpactAnalysisCard({ latestSolution, biasReport, requests = [], panchayats = [], layout = 'normal' }: ImpactAnalysisCardProps) {
-  const totalAllocated = latestSolution ? Object.values(latestSolution.allocations as Record<string,number>).reduce((a,b) => a+Number(b), 0) : 0;
+  const totalAllocated = latestSolution ? Object.values(latestSolution.allocations as Record<string, number>).reduce((a, b) => a + Number(b), 0) : 0;
   const equityScore = latestSolution?.equity_score || (biasReport ? (1 - biasReport.gini_coefficient) * 100 : 0);
   const ruralPct = biasReport?.rural_allocation_percentage || 0;
   const villageCount = latestSolution ? Object.keys(latestSolution.allocations).length : 0;
   const topAllocations = latestSolution
     ? Object.entries(latestSolution.allocations).map(([id, amount]) => ({
-        name: panchayats.find(p => p.panchayat_id === id)?.name?.toLowerCase() || id.slice(0, 8),
-        amount: Number(amount),
-        urgency: requests.filter(r => r.panchayat_id === id).some(r => r.urgency_level === 'high' || r.urgency_level === 'critical') ? 'HIGH' : 'LOW',
-      })).sort((a,b) => b.amount - a.amount).slice(0, 4)
+      name: panchayats.find(p => p.panchayat_id === id)?.name?.toLowerCase() || id.slice(0, 8),
+      amount: Number(amount),
+      urgency: requests.filter(r => r.panchayat_id === id).some(r => r.urgency_level === 'high' || r.urgency_level === 'critical') ? 'HIGH' : 'LOW',
+    })).sort((a, b) => b.amount - a.amount).slice(0, 4)
     : [];
 
   const metrics = (
     <div className="grid grid-cols-3 gap-1 bg-black/20 rounded-xl p-1.5 border border-white/10">
       {[
-        { label:'Total',  val:`₹${(totalAllocated/10000000).toFixed(2)}Cr`, sub:'100% utilised' },
-        { label:'Equity', val:`${equityScore.toFixed(0)}/100`,              sub:`Gini ${(1-equityScore/100).toFixed(3)}` },
-        { label:'Rural',  val:`${ruralPct.toFixed(0)}%`,                    sub:'of total funds' },
+        { label: 'Total', val: `₹${(totalAllocated / 10000000).toFixed(2)}Cr`, sub: '100% utilised' },
+        { label: 'Equity', val: `${equityScore.toFixed(0)}/100`, sub: `Gini ${(1 - equityScore / 100).toFixed(3)}` },
+        { label: 'Rural', val: `${ruralPct.toFixed(0)}%`, sub: 'of total funds' },
       ].map(m => (
         <div key={m.label} className="text-center py-2 px-1">
           <div className="text-[9px] text-white/50 font-bold tracking-widest uppercase mb-1">{m.label}</div>
@@ -138,7 +138,7 @@ function ImpactAnalysisCard({ latestSolution, biasReport, requests = [], panchay
         <div className="absolute inset-0 opacity-10" style={dotBg} />
         <div className="relative z-10 flex-1">
           <div className="flex items-center gap-2 text-white/50 text-[9px] font-bold tracking-widest uppercase mb-3"><TrendingUp className="w-3.5 h-3.5" /> Projected Impact</div>
-          <div className="text-3xl font-bold text-white mb-4">₹{(totalAllocated/100000).toFixed(1)}L<br /><span className="text-white/60 text-xl font-medium">across {villageCount} villages</span></div>
+          <div className="text-3xl font-bold text-white mb-4">₹{(totalAllocated / 100000).toFixed(1)}L<br /><span className="text-white/60 text-xl font-medium">across {villageCount} villages</span></div>
           <div className="bg-black/20 p-3 rounded-xl text-xs text-white/80 border border-white/10">
             <span className="font-semibold text-white">Equity {equityScore.toFixed(0)}/100 · {ruralPct.toFixed(0)}% rural.</span>{' '}
             Projected <span className="text-amber-300 font-bold">+0.9%</span> in 18 months.
@@ -154,21 +154,21 @@ function ImpactAnalysisCard({ latestSolution, biasReport, requests = [], panchay
       <div className="absolute inset-0 opacity-10" style={dotBg} />
       <div className="relative z-10">
         <div className="flex items-center gap-2 text-white/50 text-[9px] font-bold tracking-widest uppercase mb-2"><Activity className="w-3.5 h-3.5" /> Impact Analysis</div>
-        <div className="text-lg font-bold text-white mb-3">₹{(totalAllocated/100000).toFixed(1)}L across {villageCount} villages</div>
+        <div className="text-lg font-bold text-white mb-3">₹{(totalAllocated / 100000).toFixed(1)}L across {villageCount} villages</div>
         <div className="mb-4">{metrics}</div>
         <div className="text-[9px] text-white/45 font-bold tracking-widest mb-2 uppercase">Top Allocations</div>
         <div className="space-y-2 mb-4">
-          {topAllocations.map((a,i) => (
+          {topAllocations.map((a, i) => (
             <div key={i} className="space-y-1">
               <div className="flex justify-between items-center text-xs font-semibold text-white">
                 <span className="truncate pr-2 capitalize">{a.name}</span>
                 <div className="flex items-center gap-1.5 shrink-0">
-                  <span>₹{(a.amount/100000).toFixed(0)}L</span>
+                  <span>₹{(a.amount / 100000).toFixed(0)}L</span>
                   <span className={`text-[8px] px-1.5 py-0.5 rounded-full ${a.urgency === 'HIGH' ? 'bg-amber-400/30 text-amber-200' : 'bg-white/10 text-white/40'}`}>{a.urgency}</span>
                 </div>
               </div>
               <div className="h-1 bg-white/10 rounded-full overflow-hidden">
-                <div className="h-full bg-white/30 rounded-full" style={{ width: `${Math.max(10,(a.amount/(topAllocations[0]?.amount||1))*100)}%`, transition: 'width 1s ease' }} />
+                <div className="h-full bg-white/30 rounded-full" style={{ width: `${Math.max(10, (a.amount / (topAllocations[0]?.amount || 1)) * 100)}%`, transition: 'width 1s ease' }} />
               </div>
             </div>
           ))}
@@ -188,24 +188,24 @@ function ImpactAnalysisCard({ latestSolution, biasReport, requests = [], panchay
 // APP
 // ═══════════════════════════════════════════════════════════════════════════
 export default function App() {
-  const [currentView, setCurrentView] = useState<'dashboard'|'simulation'|'requests'|'history'>('dashboard');
+  const [currentView, setCurrentView] = useState<'dashboard' | 'simulation' | 'requests' | 'history'>('dashboard');
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [panchayats, setPanchayats] = useState<Panchayat[]>([]);
   const [requests, setRequests] = useState<RequestData[]>([]);
   const [latestSolution, setLatestSolution] = useState<Solution | null>(null);
   const [biasReport, setBiasReport] = useState<BiasReport | null>(null);
   const [explanation, setExplanation] = useState<Explanation | null>(null);
-  const [rationales, setRationales] = useState<Record<string,string>>({});
+  const [rationales, setRationales] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
   const [budget, setBudget] = useState(3300000);
   const [selectedState, setSelectedState] = useState('ALL');
   const [availableStates, setAvailableStates] = useState<string[]>([]);
-  const [decisions, setDecisions] = useState<Record<string,'approved'|'rejected'>>({});
+  const [decisions, setDecisions] = useState<Record<string, 'approved' | 'rejected'>>({});
   const [reviewRequests, setReviewRequests] = useState<RequestData[]>([]);
   const [committedFunds, setCommittedFunds] = useState(0);
-  const [weights, setWeights] = useState({ alpha:0.30, beta:0.25, gamma:0.20, delta:0.25 });
+  const [weights, setWeights] = useState({ alpha: 0.30, beta: 0.25, gamma: 0.20, delta: 0.25 });
   const [showForm, setShowForm] = useState(false);
-  const [newRequest, setNewRequest] = useState({ panchayat_id:'', amount_requested:500000, purpose:'', urgency_level:'medium', is_emergency:false });
+  const [newRequest, setNewRequest] = useState({ panchayat_id: '', amount_requested: 500000, purpose: '', urgency_level: 'medium', is_emergency: false });
 
   useEffect(() => { document.documentElement.classList.toggle('dark', isDarkMode); }, [isDarkMode]);
 
@@ -238,7 +238,7 @@ export default function App() {
         const allocPids = new Set(Object.keys(res.solutions[0].allocations));
         const seen = new Set<string>();
         setReviewRequests(rs.filter(r => { if (seen.has(r.panchayat_id)) return false; seen.add(r.panchayat_id); return allocPids.has(r.panchayat_id); })
-          .sort((a,b) => ({ critical:0, high:1, medium:2, low:3 }[a.urgency_level||'medium']??2) - ({ critical:0, high:1, medium:2, low:3 }[b.urgency_level||'medium']??2))
+          .sort((a, b) => ({ critical: 0, high: 1, medium: 2, low: 3 }[a.urgency_level || 'medium'] ?? 2) - ({ critical: 0, high: 1, medium: 2, low: 3 }[b.urgency_level || 'medium'] ?? 2))
           .slice(0, 4));
       }
       try {
@@ -259,7 +259,7 @@ export default function App() {
       await api.createRequest(newRequest as any);
       setShowForm(false);
       setRequests(await api.getRequests(selectedState));
-      setNewRequest({ panchayat_id:'', amount_requested:500000, purpose:'', urgency_level:'medium', is_emergency:false });
+      setNewRequest({ panchayat_id: '', amount_requested: 500000, purpose: '', urgency_level: 'medium', is_emergency: false });
     } catch { alert('Failed to create request'); }
   };
 
@@ -275,24 +275,24 @@ export default function App() {
   };
 
   const filteredReqs = selectedState === 'ALL' ? requests : requests.filter(r => panchayats.find(p => p.panchayat_id === r.panchayat_id)?.state === selectedState);
-  const totalRequested = filteredReqs.filter(r => r.status !== 'approved').reduce((s,r) => s+r.amount_requested, 0);
+  const totalRequested = filteredReqs.filter(r => r.status !== 'approved').reduce((s, r) => s + r.amount_requested, 0);
   // FIX: activeRequestCount updates immediately when any request is approved
   const activeRequestCount = requests.filter(r => r.status === 'pending').length;
 
   const allocationChartData = latestSolution
     ? Object.keys(latestSolution.allocations).map(pid => {
-        const bd = explanation?.structured_data?.allocations_by_panchayat?.find(p => p.panchayat_id === pid);
-        const p = panchayats.find(p => p.panchayat_id === pid);
-        return { name: (bd?.name && bd.name !== pid) ? bd.name : (p?.name || pid.slice(0,8)), amount: latestSolution.allocations[pid] };
-      }).sort((a,b) => b.amount - a.amount).slice(0,10)
+      const bd = explanation?.structured_data?.allocations_by_panchayat?.find(p => p.panchayat_id === pid);
+      const p = panchayats.find(p => p.panchayat_id === pid);
+      return { name: (bd?.name && bd.name !== pid) ? bd.name : (p?.name || pid.slice(0, 8)), amount: latestSolution.allocations[pid] };
+    }).sort((a, b) => b.amount - a.amount).slice(0, 10)
     : [];
 
   const radarData = (biasReport && latestSolution) ? [
-    { subject:'Impact',       A: latestSolution.impact_score    || 85 },
-    { subject:'Equity',       A: latestSolution.equity_score    || (1 - biasReport.gini_coefficient)*100 },
-    { subject:'Efficiency',   A: latestSolution.efficiency_score || 78 },
-    { subject:'Budget Util.', A: 100 },
-    { subject:'Community',    A: biasReport.rural_allocation_percentage },
+    { subject: 'Impact', A: latestSolution.impact_score || 85 },
+    { subject: 'Equity', A: latestSolution.equity_score || (1 - biasReport.gini_coefficient) * 100 },
+    { subject: 'Efficiency', A: latestSolution.efficiency_score || 78 },
+    { subject: 'Budget Util.', A: 100 },
+    { subject: 'Community', A: biasReport.rural_allocation_percentage },
   ] : [];
 
   const panel = 'bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/50 rounded-2xl shadow-sm';
@@ -301,10 +301,10 @@ export default function App() {
   const renderDashboard = () => (
     <div className="space-y-6 animate-in fade-in duration-500">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard icon={CreditCard} label="Requested Budget" value={`₹${(totalRequested/10000000).toFixed(1)}Cr`}                                     trend="TOTAL APPLICATIONS" color="indigo" sublabel="All pending requests" />
-        <StatCard icon={Wallet}     label="Remaining Budget" value={`₹${(Math.max(0,budget-committedFunds)/10000000).toFixed(1)}Cr`}                   trend="AVAILABLE"          color="emerald" sublabel="Uncommitted funds" />
-        <StatCard icon={Plus}       label="Active Requests"  value={activeRequestCount.toString()}                                                     trend="PENDING REVIEW"     color="amber"   sublabel="Awaiting decision" />
-        <StatCard icon={Users}      label="Target Villages"  value={panchayats.length.toString()}                                                       trend="RECIPIENTS"         color="sky"     sublabel="Panchayat units" />
+        <StatCard icon={CreditCard} label="Requested Budget" value={`₹${(totalRequested / 10000000).toFixed(1)}Cr`} trend="TOTAL APPLICATIONS" color="indigo" sublabel="All pending requests" />
+        <StatCard icon={Wallet} label="Remaining Budget" value={`₹${(Math.max(0, budget - committedFunds) / 10000000).toFixed(1)}Cr`} trend="AVAILABLE" color="emerald" sublabel="Uncommitted funds" />
+        <StatCard icon={Plus} label="Active Requests" value={activeRequestCount.toString()} trend="PENDING REVIEW" color="amber" sublabel="Awaiting decision" />
+        <StatCard icon={Users} label="Target Villages" value={panchayats.length.toString()} trend="RECIPIENTS" color="sky" sublabel="Panchayat units" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -321,18 +321,18 @@ export default function App() {
           <div className="h-[300px]">
             {allocationChartData.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={allocationChartData} margin={{ top:10, right:10, left:0, bottom:70 }}>
+                <BarChart data={allocationChartData} margin={{ top: 10, right: 10, left: 0, bottom: 70 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={isDarkMode ? '#334155' : '#e2e8f0'} />
-                  <XAxis dataKey="name" stroke={isDarkMode ? '#94a3b8':'#64748b'} fontSize={9} fontWeight="700" dy={10} axisLine={false} tickLine={false} angle={-35} textAnchor="end" />
+                  <XAxis dataKey="name" stroke={isDarkMode ? '#94a3b8' : '#64748b'} fontSize={9} fontWeight="700" dy={10} axisLine={false} tickLine={false} angle={-35} textAnchor="end" />
                   <YAxis hide />
                   <Tooltip
-                    cursor={{ fill: isDarkMode ? '#1e293b':'#f1f5f9', opacity:0.6 }}
-                    contentStyle={{ backgroundColor: isDarkMode ? '#1e293b':'#fff', border:`1px solid ${isDarkMode?'#334155':'#e2e8f0'}`, borderRadius:10, color: isDarkMode?'#f1f5f9':'#0f172a', fontSize:12, fontWeight:'bold' }}
-                    formatter={(v:any) => [`₹${(Number(v)/100000).toFixed(1)}L`, 'Allocated']}
-                    itemStyle={{ color:'#DC2626' }}
+                    cursor={{ fill: isDarkMode ? '#1e293b' : '#f1f5f9', opacity: 0.6 }}
+                    contentStyle={{ backgroundColor: isDarkMode ? '#1e293b' : '#fff', border: `1px solid ${isDarkMode ? '#334155' : '#e2e8f0'}`, borderRadius: 10, color: isDarkMode ? '#f1f5f9' : '#0f172a', fontSize: 12, fontWeight: 'bold' }}
+                    formatter={(v: any) => [`₹${(Number(v) / 100000).toFixed(1)}L`, 'Allocated']}
+                    itemStyle={{ color: '#DC2626' }}
                   />
-                  <Bar dataKey="amount" radius={[5,5,0,0]} barSize={32}>
-                    {allocationChartData.map((_,i) => <Cell key={i} fill={CHART_COLORS[i%CHART_COLORS.length]} />)}
+                  <Bar dataKey="amount" radius={[5, 5, 0, 0]} barSize={32}>
+                    {allocationChartData.map((_, i) => <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />)}
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
@@ -353,8 +353,8 @@ export default function App() {
             {radarData.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
                 <RadarChart cx="50%" cy="50%" outerRadius="75%" data={radarData}>
-                  <PolarGrid stroke={isDarkMode ? '#334155':'#e2e8f0'} />
-                  <PolarAngleAxis dataKey="subject" tick={{ fill: isDarkMode?'#94a3b8':'#64748b', fontSize:10, fontWeight:'700' }} />
+                  <PolarGrid stroke={isDarkMode ? '#334155' : '#e2e8f0'} />
+                  <PolarAngleAxis dataKey="subject" tick={{ fill: isDarkMode ? '#94a3b8' : '#64748b', fontSize: 10, fontWeight: '700' }} />
                   <Radar name="Score" dataKey="A" stroke="#DC2626" fill="#DC2626" fillOpacity={0.4} />
                 </RadarChart>
               </ResponsiveContainer>
@@ -393,7 +393,7 @@ export default function App() {
                     </div>
                     <div className="space-y-2 overflow-y-auto max-h-[280px] pr-1">
                       {Object.entries(latestSolution.allocations).map(([pid, amount]) => {
-                        const name = panchayats.find(p => p.panchayat_id === pid)?.name || pid.replace(/^PANCH-\w+-/,'');
+                        const name = panchayats.find(p => p.panchayat_id === pid)?.name || pid.replace(/^PANCH-\w+-/, '');
                         // Find a pending request for this panchayat to pass to approveFunds
                         const req = requests.find(r => r.panchayat_id === pid && r.status === 'pending');
                         const decKey = `ai-alloc:${pid}`;
@@ -404,26 +404,26 @@ export default function App() {
                           <div key={pid} className={`p-3 rounded-xl border transition-all duration-200
                             ${isApproved ? 'bg-emerald-50 dark:bg-emerald-900/15 border-emerald-300 dark:border-emerald-700/40'
                               : isRejected ? 'bg-red-50 dark:bg-red-900/10 border-red-200 dark:border-red-800/30 opacity-50'
-                              : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/50 hover:border-red-300 dark:hover:border-red-700/50'}`}>
+                                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/50 hover:border-red-300 dark:hover:border-red-700/50'}`}>
                             <div className="flex items-center justify-between gap-2">
                               <div className="min-w-0 flex-1">
                                 <p className="font-bold text-sm text-slate-800 dark:text-slate-100 truncate capitalize">{name}</p>
                                 <p className="text-[9px] font-bold text-slate-400 uppercase truncate">{req?.purpose || 'Infrastructure'}</p>
                               </div>
-                              <p className="font-bold text-sm text-red-600 dark:text-red-400 shrink-0">₹{(allocAmt/100000).toFixed(1)}L</p>
+                              <p className="font-bold text-sm text-red-600 dark:text-red-400 shrink-0">₹{(allocAmt / 100000).toFixed(1)}L</p>
                               <div className="flex gap-1 shrink-0">
                                 {!decisions[decKey] ? (
                                   <>
                                     <button onClick={async () => {
-                                      setDecisions(p => ({ ...p, [decKey]:'approved' }));
+                                      setDecisions(p => ({ ...p, [decKey]: 'approved' }));
                                       setCommittedFunds(p => p + allocAmt);
                                       // FIX: mark the specific pending request as approved in requests list
-                                      if (req) setRequests(prev => prev.map(r => r.request_id === req.request_id ? { ...r, status:'approved' } : r));
-                                      try { await api.approveFunds(req?.request_id || `pid-${pid}`, latestSolution.solution_id, allocAmt); } catch {}
+                                      if (req) setRequests(prev => prev.map(r => r.request_id === req.request_id ? { ...r, status: 'approved' } : r));
+                                      try { await api.approveFunds(req?.request_id || `pid-${pid}`, latestSolution.solution_id, allocAmt); } catch { }
                                     }} className="w-7 h-7 flex items-center justify-center bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors">
                                       <CheckCircle2 className="w-3.5 h-3.5" />
                                     </button>
-                                    <button onClick={() => setDecisions(p => ({ ...p, [decKey]:'rejected' }))}
+                                    <button onClick={() => setDecisions(p => ({ ...p, [decKey]: 'rejected' }))}
                                       className="w-7 h-7 flex items-center justify-center bg-slate-100 dark:bg-slate-700 hover:bg-red-500 hover:text-white text-slate-500 rounded-lg transition-all">
                                       <Plus className="w-3.5 h-3.5 rotate-45" />
                                     </button>
@@ -446,10 +446,10 @@ export default function App() {
                             if (decisions[`ai-alloc:${pid}`]) continue;
                             const allocAmt = Number(amount);
                             const req = requests.find(r => r.panchayat_id === pid && r.status === 'pending');
-                            setDecisions(p => ({ ...p, [`ai-alloc:${pid}`]:'approved' }));
+                            setDecisions(p => ({ ...p, [`ai-alloc:${pid}`]: 'approved' }));
                             setCommittedFunds(p => p + allocAmt);
-                            if (req) setRequests(prev => prev.map(r => r.request_id === req.request_id ? { ...r, status:'approved' } : r));
-                            try { await api.approveFunds(req?.request_id || `pid-${pid}`, latestSolution!.solution_id, allocAmt); } catch {}
+                            if (req) setRequests(prev => prev.map(r => r.request_id === req.request_id ? { ...r, status: 'approved' } : r));
+                            try { await api.approveFunds(req?.request_id || `pid-${pid}`, latestSolution!.solution_id, allocAmt); } catch { }
                           }
                         }}
                         className="mt-4 w-full py-3 bg-red-700 hover:bg-red-800 active:scale-95 text-white text-xs font-bold rounded-xl transition-all uppercase tracking-widest"
@@ -483,10 +483,10 @@ export default function App() {
                 </div>
               </div>
               <div className="space-y-7">
-                <WeightSlider label="Economic Equity"        description="Distributional fairness"  value={weights.alpha} onChange={v => setWeights(p => ({ ...p, alpha:v }))} trackColor="#DC2626" dotColor="#DC2626" />
-                <WeightSlider label="Infrastructure Urgency" description="Critical need priority"   value={weights.beta}  onChange={v => setWeights(p => ({ ...p, beta:v  }))} trackColor="#F59E0B" dotColor="#F59E0B" />
-                <WeightSlider label="Social Inclusion"       description="Marginalized coverage"    value={weights.gamma} onChange={v => setWeights(p => ({ ...p, gamma:v }))} trackColor="#10B981" dotColor="#10B981" />
-                <WeightSlider label="Operational Efficiency" description="Resource optimization"    value={weights.delta} onChange={v => setWeights(p => ({ ...p, delta:v }))} trackColor="#6366F1" dotColor="#6366F1" />
+                <WeightSlider label="Economic Equity" description="Distributional fairness" value={weights.alpha} onChange={v => setWeights(p => ({ ...p, alpha: v }))} trackColor="#DC2626" dotColor="#DC2626" />
+                <WeightSlider label="Infrastructure Urgency" description="Critical need priority" value={weights.beta} onChange={v => setWeights(p => ({ ...p, beta: v }))} trackColor="#F59E0B" dotColor="#F59E0B" />
+                <WeightSlider label="Social Inclusion" description="Marginalized coverage" value={weights.gamma} onChange={v => setWeights(p => ({ ...p, gamma: v }))} trackColor="#10B981" dotColor="#10B981" />
+                <WeightSlider label="Operational Efficiency" description="Resource optimization" value={weights.delta} onChange={v => setWeights(p => ({ ...p, delta: v }))} trackColor="#6366F1" dotColor="#6366F1" />
                 <div className="pt-4 border-t border-slate-700/50">
                   <button onClick={handleRunPipeline} disabled={isLoading}
                     className="w-full py-3.5 bg-red-700 hover:bg-red-800 text-white font-bold rounded-xl transition-all flex items-center justify-center gap-2.5 active:scale-95 uppercase tracking-widest text-xs disabled:opacity-50">
@@ -509,17 +509,17 @@ export default function App() {
                 </div>
                 <div className="space-y-4">
                   {[
-                    { label:'Poverty Reduction', val:88, color:'#DC2626' },
-                    { label:'Public Health',      val:72, color:'#10B981' },
-                    { label:'Infrastructure Gap', val:94, color:'#F59E0B' },
-                  ].map((item,i) => (
+                    { label: 'Poverty Reduction', val: 88, color: '#DC2626' },
+                    { label: 'Public Health', val: 72, color: '#10B981' },
+                    { label: 'Infrastructure Gap', val: 94, color: '#F59E0B' },
+                  ].map((item, i) => (
                     <div key={i} className="space-y-1.5">
                       <div className="flex justify-between text-xs font-bold uppercase tracking-wider">
                         <span className="text-slate-500 dark:text-slate-400">{item.label}</span>
                         <span className="text-slate-700 dark:text-slate-200">{item.val}%</span>
                       </div>
                       <div className="h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-                        <div className="h-full rounded-full" style={{ width:`${item.val}%`, backgroundColor:item.color, transition:'width 1s ease' }} />
+                        <div className="h-full rounded-full" style={{ width: `${item.val}%`, backgroundColor: item.color, transition: 'width 1s ease' }} />
                       </div>
                     </div>
                   ))}
@@ -539,7 +539,7 @@ export default function App() {
             <div className="space-y-5">
               {Object.keys(rationales).length > 0 ? Object.entries(rationales).map(([name, text], i) => (
                 <div key={i} className="flex gap-4 items-start">
-                  <div className={`w-10 h-10 rounded-xl shrink-0 flex items-center justify-center border font-black text-sm text-white ${i%2===0 ? 'bg-red-700 border-red-600/40' : 'bg-indigo-700 border-indigo-600'}`}>{name[0]}</div>
+                  <div className={`w-10 h-10 rounded-xl shrink-0 flex items-center justify-center border font-black text-sm text-white ${i % 2 === 0 ? 'bg-red-700 border-red-600/40' : 'bg-indigo-700 border-indigo-600'}`}>{name[0]}</div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1.5">
                       <span className="font-bold text-sm text-slate-800 dark:text-slate-100">{name}</span>
@@ -575,33 +575,33 @@ export default function App() {
                 const decKey = `request:${r.request_id}`;
                 const isApproved = decisions[decKey] === 'approved' || r.status === 'approved';
                 const isRejected = decisions[decKey] === 'rejected';
-                const placeName = (panchayats.find(p => p.panchayat_id === r.panchayat_id)?.name || r.panchayat_id).replace(/\s*gram\s*/gi,'').trim();
+                const placeName = (panchayats.find(p => p.panchayat_id === r.panchayat_id)?.name || r.panchayat_id).replace(/\s*gram\s*/gi, '').trim();
                 return (
                   <div key={r.request_id} className={`p-4 rounded-xl border transition-all
                     ${isApproved ? 'bg-emerald-50 dark:bg-emerald-900/15 border-emerald-300 dark:border-emerald-700/40'
                       : isRejected ? 'bg-red-50 dark:bg-red-900/10 border-red-200 dark:border-red-800/30'
-                      : 'bg-slate-50 dark:bg-slate-700/30 border-slate-200 dark:border-slate-600/40 hover:border-red-300 dark:hover:border-red-700/50'}`}>
+                        : 'bg-slate-50 dark:bg-slate-700/30 border-slate-200 dark:border-slate-600/40 hover:border-red-300 dark:hover:border-red-700/50'}`}>
                     <div className="flex justify-between items-start mb-2">
                       <div className="min-w-0">
                         <p className="font-bold text-sm text-slate-800 dark:text-slate-100 uppercase truncate">{placeName}</p>
-                        <p className="text-[9px] uppercase font-bold text-slate-400 mt-0.5">₹{(r.amount_requested/100000).toFixed(1)}L · {r.purpose}</p>
+                        <p className="text-[9px] uppercase font-bold text-slate-400 mt-0.5">₹{(r.amount_requested / 100000).toFixed(1)}L · {r.purpose}</p>
                       </div>
                       <span className={`text-[8px] px-1.5 py-0.5 rounded-full font-bold uppercase shrink-0 ml-2
-                        ${r.urgency_level==='critical' ? 'bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400' : 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400'}`}>
+                        ${r.urgency_level === 'critical' ? 'bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400' : 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400'}`}>
                         {r.urgency_level}
                       </span>
                     </div>
                     {latestSolution?.allocations[r.panchayat_id] && (
                       <div className="mb-2.5 px-2.5 py-1.5 bg-red-50 dark:bg-red-900/20 rounded-lg flex items-center justify-between border border-red-200 dark:border-red-800/30">
                         <span className="text-[9px] font-bold uppercase tracking-widest text-red-600 dark:text-red-400">AI Rec.</span>
-                        <span className="text-xs font-bold text-red-600 dark:text-red-400">₹{(Number(latestSolution.allocations[r.panchayat_id])/100000).toFixed(1)}L</span>
+                        <span className="text-xs font-bold text-red-600 dark:text-red-400">₹{(Number(latestSolution.allocations[r.panchayat_id]) / 100000).toFixed(1)}L</span>
                       </div>
                     )}
                     {!isApproved && !isRejected ? (
                       <div className="flex gap-2">
                         <button onClick={() => handleApprove(r.request_id, latestSolution?.allocations[r.panchayat_id] || r.amount_requested)}
                           className="flex-1 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold rounded-lg transition-colors uppercase">Approve</button>
-                        <button onClick={() => setDecisions(prev => ({ ...prev, [decKey]:'rejected' }))}
+                        <button onClick={() => setDecisions(prev => ({ ...prev, [decKey]: 'rejected' }))}
                           className="flex-1 py-1.5 bg-red-100 dark:bg-red-900/20 hover:bg-red-500 text-red-600 dark:text-red-400 hover:text-white text-[10px] font-bold rounded-lg transition-all uppercase">Reject</button>
                       </div>
                     ) : (
@@ -645,29 +645,29 @@ export default function App() {
             <table className="w-full text-left">
               <thead>
                 <tr className="bg-slate-50 dark:bg-slate-700/30 border-b border-slate-200 dark:border-slate-700/50">
-                  {['Location','Amount','Urgency','Purpose','Action'].map(h => (
+                  {['Location', 'Amount', 'Urgency', 'Purpose', 'Action'].map(h => (
                     <th key={h} className="p-4 font-bold text-slate-400 uppercase text-[9px] tracking-widest">{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {deduped.length > 0 ? deduped.map((r,i) => (
+                {deduped.length > 0 ? deduped.map((r, i) => (
                   <tr key={i} className="border-b border-slate-100 dark:border-slate-700/30 hover:bg-slate-50 dark:hover:bg-slate-700/20 transition-colors">
                     <td className="p-4">
                       <div className="flex items-center gap-2.5">
                         <div className="w-7 h-7 rounded-lg bg-red-100 dark:bg-red-900/20 flex items-center justify-center text-red-600 dark:text-red-400 font-bold text-xs shrink-0">
                           {panchayats.find(p => p.panchayat_id === r.panchayat_id)?.name?.[0]?.toUpperCase() || 'V'}
                         </div>
-                        <span className="font-semibold text-sm text-slate-800 dark:text-slate-100">{panchayats.find(p => p.panchayat_id === r.panchayat_id)?.name || r.panchayat_id.slice(0,8)}</span>
+                        <span className="font-semibold text-sm text-slate-800 dark:text-slate-100">{panchayats.find(p => p.panchayat_id === r.panchayat_id)?.name || r.panchayat_id.slice(0, 8)}</span>
                       </div>
                     </td>
-                    <td className="p-4 font-bold text-red-600 dark:text-red-400">₹{(r.amount_requested/100000).toFixed(1)}L</td>
+                    <td className="p-4 font-bold text-red-600 dark:text-red-400">₹{(r.amount_requested / 100000).toFixed(1)}L</td>
                     <td className="p-4">
                       <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-widest
-                        ${r.urgency_level==='critical'||r.is_emergency
+                        ${r.urgency_level === 'critical' || r.is_emergency
                           ? 'bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400'
                           : 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400'}`}>
-                        {r.urgency_level||'Medium'}{r.is_emergency?' 🚨':''}
+                        {r.urgency_level || 'Medium'}{r.is_emergency ? ' 🚨' : ''}
                       </span>
                     </td>
                     <td className="p-4 text-sm text-slate-600 dark:text-slate-300 max-w-xs truncate">{r.purpose}</td>
@@ -706,7 +706,7 @@ export default function App() {
                 <div>
                   <label className="block text-[10px] font-bold text-slate-400 mb-1.5 uppercase tracking-widest">Target Village</label>
                   <select className="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:border-red-500 outline-none font-semibold text-sm appearance-none cursor-pointer"
-                    value={newRequest.panchayat_id} onChange={e => setNewRequest({ ...newRequest, panchayat_id:e.target.value })} required>
+                    value={newRequest.panchayat_id} onChange={e => setNewRequest({ ...newRequest, panchayat_id: e.target.value })} required>
                     <option value="">Select from Directory</option>
                     {panchayats.map(p => <option key={p.panchayat_id} value={p.panchayat_id}>{p.name}</option>)}
                   </select>
@@ -715,24 +715,24 @@ export default function App() {
                   <div>
                     <label className="block text-[10px] font-bold text-slate-400 mb-1.5 uppercase tracking-widest">Amount (₹)</label>
                     <input type="number" className="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:border-red-500 outline-none font-semibold text-sm"
-                      value={newRequest.amount_requested} onChange={e => setNewRequest({ ...newRequest, amount_requested:parseInt(e.target.value) })} required />
+                      value={newRequest.amount_requested} onChange={e => setNewRequest({ ...newRequest, amount_requested: parseInt(e.target.value) })} required />
                   </div>
                   <div>
                     <label className="block text-[10px] font-bold text-slate-400 mb-1.5 uppercase tracking-widest">Priority</label>
                     <select className="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:border-red-500 outline-none font-semibold text-sm appearance-none"
-                      value={newRequest.urgency_level} onChange={e => setNewRequest({ ...newRequest, urgency_level:e.target.value })}>
-                      {['low','medium','high','critical'].map(l => <option key={l} value={l}>{l.charAt(0).toUpperCase()+l.slice(1)}</option>)}
+                      value={newRequest.urgency_level} onChange={e => setNewRequest({ ...newRequest, urgency_level: e.target.value })}>
+                      {['low', 'medium', 'high', 'critical'].map(l => <option key={l} value={l}>{l.charAt(0).toUpperCase() + l.slice(1)}</option>)}
                     </select>
                   </div>
                 </div>
                 <label className="flex items-center gap-3 cursor-pointer">
-                  <input type="checkbox" checked={newRequest.is_emergency||false} onChange={e => setNewRequest({ ...newRequest, is_emergency:e.target.checked })} className="w-4 h-4 rounded text-red-600" />
+                  <input type="checkbox" checked={newRequest.is_emergency || false} onChange={e => setNewRequest({ ...newRequest, is_emergency: e.target.checked })} className="w-4 h-4 rounded text-red-600" />
                   <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">Emergency Request</span>
                 </label>
                 <div>
                   <label className="block text-[10px] font-bold text-slate-400 mb-1.5 uppercase tracking-widest">Detailed Purpose</label>
                   <textarea className="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:border-red-500 outline-none h-24 font-medium text-sm resize-none"
-                    placeholder="Describe the development objective…" value={newRequest.purpose} onChange={e => setNewRequest({ ...newRequest, purpose:e.target.value })} required />
+                    placeholder="Describe the development objective…" value={newRequest.purpose} onChange={e => setNewRequest({ ...newRequest, purpose: e.target.value })} required />
                 </div>
                 <button type="submit" className="w-full py-4 bg-red-700 hover:bg-red-800 text-white font-bold rounded-xl transition-all active:scale-95">Dispatch Request</button>
               </form>
@@ -764,10 +764,10 @@ export default function App() {
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard icon={AlertCircle} label="Demographic Parity" value={biasReport ? `${(Number(biasReport.demographic_parity_difference)*100).toFixed(1)}%`:'N/A'} trend={biasReport&&Number(biasReport.demographic_parity_difference)<0.05?'PASS':'WAITING'} color="indigo" />
-          <StatCard icon={Activity}    label="Gini Coefficient"   value={biasReport ? biasReport.gini_coefficient.toFixed(3):'N/A'} trend={biasReport?'OPTIMAL':'PENDING'} color="emerald" />
-          <StatCard icon={MapPin}      label="Rural Allocation"   value={biasReport ? `${biasReport.rural_allocation_percentage.toFixed(0)}%`:'N/A'} trend={biasReport?'VERIFIED':'PENDING'} color="amber" />
-          <StatCard icon={ShieldCheck} label="Audit Integrity"    value="99.9%" trend="SECURE" color="sky" />
+          <StatCard icon={AlertCircle} label="Demographic Parity" value={biasReport ? `${(Number(biasReport.demographic_parity_difference) * 100).toFixed(1)}%` : 'N/A'} trend={biasReport && Number(biasReport.demographic_parity_difference) < 0.05 ? 'PASS' : 'WAITING'} color="indigo" />
+          <StatCard icon={Activity} label="Gini Coefficient" value={biasReport ? biasReport.gini_coefficient.toFixed(3) : 'N/A'} trend={biasReport ? 'OPTIMAL' : 'PENDING'} color="emerald" />
+          <StatCard icon={MapPin} label="Rural Allocation" value={biasReport ? `${biasReport.rural_allocation_percentage.toFixed(0)}%` : 'N/A'} trend={biasReport ? 'VERIFIED' : 'PENDING'} color="amber" />
+          <StatCard icon={ShieldCheck} label="Audit Integrity" value="99.9%" trend="SECURE" color="sky" />
         </div>
 
         <div className={`${panel} overflow-hidden`}>
@@ -782,7 +782,7 @@ export default function App() {
             <table className="w-full text-left">
               <thead>
                 <tr className="bg-slate-50 dark:bg-slate-700/20">
-                  {['Timestamp','Place','Amount (INR)','Safety Check','Status'].map(h => (
+                  {['Timestamp', 'Place', 'Amount (INR)', 'Safety Check', 'Status'].map(h => (
                     <th key={h} className="px-6 py-4 text-[9px] font-bold uppercase tracking-[0.18em] text-slate-400">{h}</th>
                   ))}
                 </tr>
@@ -791,7 +791,7 @@ export default function App() {
                 {approvedReqs.length > 0 ? approvedReqs.map(r => (
                   <tr key={r.request_id} className="hover:bg-slate-50 dark:hover:bg-slate-700/20 transition-colors">
                     <td className="px-6 py-4 text-[10px] font-bold text-slate-400">{new Date().toLocaleString()}</td>
-                    <td className="px-6 py-4 text-sm font-bold text-slate-800 dark:text-slate-100">{panchayats.find(p => p.panchayat_id === r.panchayat_id)?.name || r.panchayat_id.replace(/^PANCH-\w+-/,'')}</td>
+                    <td className="px-6 py-4 text-sm font-bold text-slate-800 dark:text-slate-100">{panchayats.find(p => p.panchayat_id === r.panchayat_id)?.name || r.panchayat_id.replace(/^PANCH-\w+-/, '')}</td>
                     <td className="px-6 py-4 font-bold text-red-600 dark:text-red-400">₹{r.amount_requested.toLocaleString()}</td>
                     <td className="px-6 py-4"><span className="inline-flex items-center px-2.5 py-0.5 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 text-[9px] font-bold rounded-full uppercase tracking-widest">Validated</span></td>
                     <td className="px-6 py-4">
@@ -813,10 +813,10 @@ export default function App() {
   };
 
   const viewMeta = {
-    dashboard:  { label:'Dashboard',     subtitle:'Allocation overview & AI recommendations' },
-    simulation: { label:'Simulation',    subtitle:'Tune weights & review agent negotiations' },
-    requests:   { label:'Requests',      subtitle:'Manage Gram Panchayat fund applications' },
-    history:    { label:'Audit History', subtitle:'Bias traceability & compliance log' },
+    dashboard: { label: 'Dashboard', subtitle: 'Allocation overview & AI recommendations' },
+    simulation: { label: 'Simulation', subtitle: 'Tune weights & review agent negotiations' },
+    requests: { label: 'Requests', subtitle: 'Manage Gram Panchayat fund applications' },
+    history: { label: 'Audit History', subtitle: 'Bias traceability & compliance log' },
   };
 
   return (
@@ -834,10 +834,10 @@ export default function App() {
 
         <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-2 px-1">Navigation</p>
         <nav className="space-y-1 flex-1">
-          <NavBtn icon={<LayoutDashboard className="w-4 h-4"/>} label="Dashboard"     active={currentView==='dashboard'}  onClick={() => setCurrentView('dashboard')} />
-          <NavBtn icon={<MessageSquare  className="w-4 h-4"/>} label="Simulation"    active={currentView==='simulation'} onClick={() => setCurrentView('simulation')} />
-          <NavBtn icon={<Database       className="w-4 h-4"/>} label="Requests"      active={currentView==='requests'}   onClick={() => setCurrentView('requests')}   badge={activeRequestCount} />
-          <NavBtn icon={<History        className="w-4 h-4"/>} label="Audit History" active={currentView==='history'}    onClick={() => setCurrentView('history')} />
+          <NavBtn icon={<LayoutDashboard className="w-4 h-4" />} label="Dashboard" active={currentView === 'dashboard'} onClick={() => setCurrentView('dashboard')} />
+          <NavBtn icon={<MessageSquare className="w-4 h-4" />} label="Simulation" active={currentView === 'simulation'} onClick={() => setCurrentView('simulation')} />
+          <NavBtn icon={<Database className="w-4 h-4" />} label="Requests" active={currentView === 'requests'} onClick={() => setCurrentView('requests')} badge={activeRequestCount} />
+          <NavBtn icon={<History className="w-4 h-4" />} label="Audit History" active={currentView === 'history'} onClick={() => setCurrentView('history')} />
         </nav>
 
         {latestSolution && (
@@ -845,7 +845,7 @@ export default function App() {
             <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Last Run</p>
             <div className="flex items-center justify-between">
               <span className="text-sm font-bold text-red-600 dark:text-red-400">
-                ₹{(Object.values(latestSolution.allocations as Record<string,number>).reduce((a,b) => a+Number(b), 0)/10000000).toFixed(2)}Cr
+                ₹{(Object.values(latestSolution.allocations as Record<string, number>).reduce((a, b) => a + Number(b), 0) / 10000000).toFixed(2)}Cr
               </span>
               <span className="text-[9px] text-slate-400 font-bold">{Object.keys(latestSolution.allocations).length} villages</span>
             </div>
@@ -854,9 +854,9 @@ export default function App() {
 
         <div className="space-y-2 mt-auto">
           <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/50 flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-red-700 flex items-center justify-center text-white font-bold text-xs">SR</div>
+            <div className="w-8 h-8 rounded-full bg-red-700 flex items-center justify-center text-white font-bold text-xs">A</div>
             <div className="min-w-0">
-              <p className="font-bold text-sm text-slate-800 dark:text-white truncate leading-tight">Samit Reddy</p>
+              <p className="font-bold text-sm text-slate-800 dark:text-white truncate leading-tight">Admin</p>
               <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest">Admin</p>
             </div>
           </div>
@@ -889,7 +889,7 @@ export default function App() {
               <ChevronRight className="absolute right-3 top-1/2 -translate-y-1/2 w-3 h-3 rotate-90 text-slate-400 pointer-events-none" />
             </div>
             <div className="relative">
-              <input type="number" value={budget} onChange={e => { const v=parseInt(e.target.value); if(!isNaN(v)) setBudget(v); }}
+              <input type="number" value={budget} onChange={e => { const v = parseInt(e.target.value); if (!isNaN(v)) setBudget(v); }}
                 className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-4 py-2.5 rounded-xl text-slate-700 dark:text-slate-200 font-semibold text-sm hover:border-red-400/50 focus:border-red-500 outline-none w-36 pl-8" />
               <Wallet className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
             </div>
@@ -902,10 +902,10 @@ export default function App() {
         </header>
 
         <div className="flex-1 p-8">
-          {currentView === 'dashboard'  && renderDashboard()}
+          {currentView === 'dashboard' && renderDashboard()}
           {currentView === 'simulation' && renderSimulation()}
-          {currentView === 'requests'   && renderRequests()}
-          {currentView === 'history'    && renderAudit()}
+          {currentView === 'requests' && renderRequests()}
+          {currentView === 'history' && renderAudit()}
         </div>
       </main>
 

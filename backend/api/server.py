@@ -48,7 +48,10 @@ AWS Implementation:
 
 import logging
 import traceback
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
+
+# IST Offset (GMT+5:30)
+IST = timezone(timedelta(hours=5, minutes=30))
 
 from typing import Dict
 
@@ -510,7 +513,7 @@ def approve_funds(payload: ApprovalRequest, db: Session = Depends(get_db)):
         
         if alloc:
             alloc.approved_by = "official_user"
-            alloc.approval_date = datetime.now(timezone.utc)
+            alloc.approval_date = datetime.now(IST)
             alloc.amount_allocated = payload.amount
         else:
             # Create new approved allocation if not exists
@@ -521,7 +524,7 @@ def approve_funds(payload: ApprovalRequest, db: Session = Depends(get_db)):
                 amount_allocated=payload.amount,
                 solution_id=payload.solution_id,
                 approved_by="official_user",
-                approval_date=datetime.now(timezone.utc),
+                approval_date = datetime.now(IST),
                 fiscal_year="2025-26"
             )
             db.add(alloc)
