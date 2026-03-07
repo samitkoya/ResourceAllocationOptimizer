@@ -46,8 +46,8 @@ A centralized, multi-agent AI system designed to optimize government budget dist
 
 ## Quick Links
 
-- [**How to Run Locally**](file:///c:/Users/Samit%20Reddy/Documents/GitHub/ResourceAllocationOptimizer/how_to_run.md)
-- [**File Structure Explained**](file:///c:/Users/Samit%20Reddy/Documents/GitHub/ResourceAllocationOptimizer/files_explain.md)
-- [**AWS Deployment Guide**](file:///c:/Users/Samit%20Reddy/Documents/GitHub/ResourceAllocationOptimizer/AWS_STEP_BY_STEP.md)
+- [**How to Run Locally**](/how_to_run.md)
+- [**File Structure Explained**](/files_explain.md)
+- [**AWS Deployment Guide**](/AWS_STEP_BY_STEP.md)
 
 ---
